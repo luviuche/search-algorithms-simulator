@@ -160,13 +160,16 @@
         : todos, todos.mapa.size > 7 ? 0.75 : 0.6);
       const caja = document.createElement('div');
       caja.className = 'operacion-grafos__operandos';
+      const dirigido = Boolean((g1 || g2 || {}).dirigido);
+      const claveDe = (a) => (dirigido ? a.join('>') : clave(a));
       const enComun = g1 && g2
-        ? new Set(dominio.combinaciones.combinar(g1, g2, COMBINACIONES.INTERSECCION).aristas.map((x) => clave(x.arista)))
+        ? new Set(dominio.combinaciones.combinar(g1, g2, COMBINACIONES.INTERSECCION).aristas.map((x) => claveDe(x.arista)))
         : new Set();
       const operando = (grafo, nombre, cual) => {
         const usa = paso && paso.usa && paso.usa[cual];
-        const usadas = new Set(usa ? usa.aristas.map(clave) : []);
+        const usadas = new Set(usa ? usa.aristas.map(claveDe) : []);
         return crear({
+          dirigido,
           titulo: nombre,
           lugares: lugaresDel(grafo),
           vertices: grafo.vertices,
@@ -175,8 +178,8 @@
           claseVertice: (v) => (usa && usa.vertices.includes(v) ? 'rango' : ''),
           aristas: grafo.aristas.map((extremos) => ({
             extremos,
-            clase: usadas.has(clave(extremos)) ? 'evaluacion'
-              : paso && paso.cuenta ? `de-${enComun.has(clave(extremos)) ? 'ambos' : cual}` : ''
+            clase: usadas.has(claveDe(extremos)) ? 'evaluacion'
+              : paso && paso.cuenta ? `de-${enComun.has(claveDe(extremos)) ? 'ambos' : cual}` : ''
           }))
         });
       };
@@ -197,6 +200,7 @@
       }));
       if (paso.noEntra && paso.noEntra.every((v) => vertices.includes(v))) puestas.unshift({ extremos: paso.noEntra, clase: 'descartada' });
       return crear({
+        dirigido: Boolean(paso.g1.dirigido),
         titulo: algoritmos.combinaciones.SIMBOLOS[paso.operacion],
         lugares: lugaresDe(paso.g1, paso.g2, paso.operacion),
         vertices,

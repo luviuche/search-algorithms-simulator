@@ -111,3 +111,38 @@ test('al terminar, cada arista dice de qué operando sale: G₂ las copias, G₁
   assert.deepEqual([cuenta(com, 'g2'), cuenta(com, 'g1')], [3, 8], '|V₁|·|A₂| = 3 y |V₂|²·|A₁| = 8');
   assert.ok(origenes(OPERACIONES.TENSORIAL).every((o) => o === null));
 });
+
+// **Dirigidos, y con pesos en el cartesiano y la composición** (2026-11-29).
+test('dirigidos: los productos siguen el sentido; el tensorial da uno por par', () => {
+  const O = CC2.dominio.operaciones;
+  const A = CC2.algoritmos.operaciones;
+  const g1 = O.leerOperando('1 2 4\n2 3 7', 'G₁', 4, { dirigido: true, pesos: true }).grafo;
+  const g2 = O.leerOperando('a b 2', 'G₂', 4, { dirigido: true, pesos: true }).grafo;
+  const escritas = (op) => {
+    const r = A.recorrer(g1, g2, op)[0].resultado;
+    return r.aristas.map((a, i) => `${a.map((p) => p.join('')).join('>')}${r.pesos ? `:${r.pesos[i]}` : ''}`);
+  };
+  assert.deepEqual(escritas('cartesiano'), ['1a>1b:2', '2a>2b:2', '3a>3b:2', '1a>2a:4', '2a>3a:7', '1b>2b:4', '2b>3b:7']);
+  assert.deepEqual(escritas('tensorial'), ['1a>2b', '2a>3b'], 'sin pesos, y uno por par');
+  assert.equal(O.cuenta(g1, g2, 'tensorial').valor, 2);
+  assert.equal(escritas('composicion').length, 3 * 1 + 4 * 2);
+  assert.ok(escritas('composicion').includes('1a>2b:4'), 'las uniones fila con fila llevan el peso de G₁');
+  // Sin dirección, el tensorial sigue dando dos en cruz.
+  const n1 = O.leerOperando('1 2', 'G₁').grafo;
+  const n2 = O.leerOperando('a b', 'G₂').grafo;
+  assert.equal(O.cuenta(n1, n2, 'tensorial').valor, 2);
+  assert.equal(O.operar(n1, n2, 'tensorial').total, 2);
+});
+
+test('dirigidos: unión, suma anillo y suma por pares ordenados', () => {
+  const K = CC2.dominio.combinaciones;
+  const g1 = K.leer('1 2\n2 3', 'G₁', true).grafo;
+  const g2 = K.leer('2 1\n2 3\n3 4', 'G₂', true).grafo;
+  const flechas = (op) => K.combinar(g1, g2, op).aristas.map((x) => x.arista.join('>'));
+  assert.deepEqual(flechas('union'), ['1>2', '2>3', '2>1', '3>4'], '1→2 y 2→1 son dos');
+  assert.deepEqual(flechas('interseccion'), ['2>3']);
+  assert.deepEqual(flechas('suma-anillo'), ['1>2', '2>1', '3>4']);
+  const h = K.leer('x y', 'G₂', true).grafo;
+  assert.equal(K.combinar(g1, h, 'suma').aristas.length, 2 + 1 + 2 * 3 * 2, 'las nuevas en los dos sentidos');
+  assert.equal(K.cuenta(g1, h, 'suma').aristas.valor, 15);
+});

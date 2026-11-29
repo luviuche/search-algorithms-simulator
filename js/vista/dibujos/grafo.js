@@ -879,6 +879,8 @@
     const libres = window.CC2.vista.dibujos.grafosLibres({ svg, trazoEntre, abarcarCurvas, posiciones });
     const envolventes = window.CC2.vista.dibujos.envolventes({ svg, crearConjuntos: libres.crearConjuntos });
     function operandosDeLaEstructura() {
+      // El tema los lee con su tipo (2026-11-29).
+      if (config.operandosDe) return config.operandosDe(estado.estructura);
       const p = (estado.estructura && estado.estructura.parametros) || {};
       if (combinaciones.es(p.operacion)) {
         const a = combinaciones.leer(p.aristas1, 'G₁');
@@ -939,6 +941,41 @@
     // de él, resaltado: el vértice que se fija en azul, las aristas en naranja.
     // `deOperando`, al terminar: sus aristas en el color del operando, como
     // las que salen de ellas en el resultado.
+    // **Flechas y pesos en los productos** (2026-11-29). Las puntas van en el
+    // borde de lo que tocan —círculo o pastilla—: `borde(dx, dy)` dice a qué
+    // distancia del centro, en esa dirección, está ese borde.
+    function puntasDe(dibujo) {
+      const defs = svg('defs', {}, dibujo);
+      for (const estado of ['normal', 'evaluacion']) {
+        const marcador = svg('marker', {
+          id: `op-punta-${estado}`, viewBox: '0 0 10 10', refX: 10, refY: 5,
+          markerWidth: 11, markerHeight: 11, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse'
+        }, defs);
+        svg('path', { d: 'M0,0 L10,5 L0,10 z', class: `grafo__punta grafo__punta--${estado}` }, marcador);
+      }
+    }
+    function trazoConFlecha(a, b, pico, bordeA, bordeB) {
+      const control = pico ? { x: 2 * pico.x - (a.x + b.x) / 2, y: 2 * pico.y - (a.y + b.y) / 2 } : null;
+      const recortar = (desde, hacia, borde) => {
+        const dx = hacia.x - desde.x;
+        const dy = hacia.y - desde.y;
+        const l = Math.hypot(dx, dy) || 1;
+        const r = borde(dx / l, dy / l);
+        return { x: desde.x + (dx / l) * r, y: desde.y + (dy / l) * r };
+      };
+      const p1 = recortar(a, control || b, bordeA);
+      const p2 = recortar(b, control || a, bordeB);
+      return control ? `M${p1.x},${p1.y} Q${control.x},${control.y} ${p2.x},${p2.y}` : `M${p1.x},${p1.y} L${p2.x},${p2.y}`;
+    }
+    function rotularPeso(capa, a, b, pico, peso, clase = '') {
+      const donde = pico || { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      svg('text', {
+        x: donde.x - ((b.y - a.y) / l) * 10, y: donde.y + ((b.x - a.x) / l) * 10,
+        class: 'grafo__peso' + clase, 'text-anchor': 'middle', 'dominant-baseline': 'central'
+      }, capa).textContent = peso;
+    }
+
     function crearOperando(grafo, titulo, horizontal, usa, deOperando = null) {
       const PASO_OPERANDO = 78;
       const n = grafo.vertices.length;
@@ -954,16 +991,23 @@
         role: 'img', 'aria-label': `${titulo}: ${n} vértices, ${grafo.aristas.length} aristas`
       });
       svg('text', { x: 4, y: 16, class: 'grafo__titulo' }, dibujo).textContent = titulo;
+      if (grafo.dirigido) puntasDe(dibujo);
       const lineas = svg('g', { class: 'grafo__aristas' }, dibujo);
+      const rotulos = svg('g', { class: 'grafo__pesos' }, dibujo);
       const picos = [];
       for (const [p, q] of grafo.aristas) {
         const usada = usa && juntas(usa.aristas, p, q);
-        const { d, pico } = trazoEntre(mapa.get(p), mapa.get(q), [...mapa.values()], medio);
+        const a = mapa.get(p);
+        const b = mapa.get(q);
+        let { d, pico } = trazoEntre(a, b, [...mapa.values()], medio);
         if (pico) picos.push(pico);
+        if (grafo.dirigido) d = trazoConFlecha(a, b, pico, () => 20, () => 21);
         svg('path', {
           d,
-          class: 'grafo__arista' + (usada ? ' grafo__arista--evaluacion' : '') + (deOperando ? ` grafo__arista--de-${deOperando}` : '')
+          class: 'grafo__arista' + (usada ? ' grafo__arista--evaluacion' : '') + (deOperando ? ` grafo__arista--de-${deOperando}` : ''),
+          'marker-end': grafo.dirigido ? `url(#op-punta-${usada ? 'evaluacion' : 'normal'})` : ''
         }, lineas);
+        if (grafo.pesos) rotularPeso(rotulos, a, b, pico, grafo.pesos[operaciones.claveDeArista([p, q], grafo.dirigido)]);
       }
       abarcarCurvas(dibujo, ancho, alto, picos);
       const nodos = svg('g', { class: 'grafo__vertices' }, dibujo);
@@ -1019,7 +1063,12 @@
         svg('text', { x: 12, y: arriba + k * fila, class: 'grafo__rotulo', 'dominant-baseline': 'central' }, dibujo).textContent = u;
       });
       const otros = [...mapa.values()];
+      const dirigido = Boolean(paso.resultado.dirigido);
+      if (dirigido) puntasDe(dibujo);
       const lineas = svg('g', { class: 'grafo__aristas' }, dibujo);
+      const rotulos = svg('g', { class: 'grafo__pesos' }, dibujo);
+      // El borde de la pastilla: medio ancho por los lados, 18 arriba y abajo.
+      const pastilla = (ux, uy) => Math.min(Math.abs(ux) > 1e-6 ? (anchoPastilla / 2) / Math.abs(ux) : Infinity, Math.abs(uy) > 1e-6 ? 18 / Math.abs(uy) : Infinity) + 1;
       // Primero las que faltan, debajo de todo; las nuevas, encima.
       const orden = paso.resultado.aristas.map((a, i) => ({ a, i }))
         .sort((x, y) => rango(x.i) - rango(y.i));
@@ -1031,12 +1080,20 @@
       for (const { a: [p, q], i } of orden) {
         const estadoArista = i >= paso.hechas ? 'pendiente' : i >= paso.nuevasDesde ? 'evaluacion' : null;
         const origen = pintar ? paso.resultado.origenes[i] : null;
-        const { d, pico } = trazoEntre(mapa.get(etiqueta(p)), mapa.get(etiqueta(q)), otros, medio);
+        const a = mapa.get(etiqueta(p));
+        const b = mapa.get(etiqueta(q));
+        let { d, pico } = trazoEntre(a, b, otros, medio);
         if (pico) picos.push(pico);
+        if (dirigido) d = trazoConFlecha(a, b, pico, pastilla, pastilla);
         svg('path', {
           d,
-          class: 'grafo__arista' + (estadoArista ? ` grafo__arista--${estadoArista}` : '') + (origen ? ` grafo__arista--de-${origen}` : '')
+          class: 'grafo__arista' + (estadoArista ? ` grafo__arista--${estadoArista}` : '') + (origen ? ` grafo__arista--de-${origen}` : ''),
+          'marker-end': dirigido && estadoArista !== 'pendiente' ? `url(#op-punta-${estadoArista === 'evaluacion' ? 'evaluacion' : 'normal'})` : ''
         }, lineas);
+        // El peso, solo de las que ya están.
+        if (paso.resultado.pesos && estadoArista !== 'pendiente') {
+          rotularPeso(rotulos, a, b, pico, paso.resultado.pesos[i], estadoArista ? ` grafo__peso--${estadoArista}` : '');
+        }
       }
       abarcarCurvas(dibujo, ancho, alto, picos);
       const resaltados = new Set((paso.paresResaltados || []).map(etiqueta));

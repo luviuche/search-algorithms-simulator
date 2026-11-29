@@ -109,37 +109,49 @@
   //                la otra
   //
   // Cada grupo dice qué usa de cada operando, para resaltarlo.
+  // **Dirigidos y con pesos** (pedido del docente, 2026-11-29). Con
+  // dirección, cada arco del resultado sigue el sentido del que lo da; el
+  // tensorial da **uno** por par de arcos, (u, v)→(u′, v′), y no dos en cruz.
+  // Pesos, solo donde cada arco copia uno de un operando —cartesiano y
+  // composición—; el tensorial sale de dos a la vez y queda sin pesos.
   function operar(g1, g2, operacion) {
+    const dirigido = Boolean(g1.dirigido);
+    const pesoEn = (g, a) => (g.pesos ? g.pesos[claveDeArista(a, dirigido)] : null);
+    const conPesos = Boolean(g1.pesos || g2.pesos) && operacion !== OPERACIONES.TENSORIAL;
     const vertices = g1.vertices.flatMap((u) => g2.vertices.map((v) => [u, v]));
     const grupos = [];
     const copiasDeG2 = () => g1.vertices.forEach((u) => grupos.push({
       tipo: 'copia-g2', u,
       usa: { g1: { vertices: [u], aristas: [] }, g2: { vertices: [], aristas: g2.aristas } },
-      aristas: g2.aristas.map(([v, w]) => [[u, v], [u, w]])
+      aristas: g2.aristas.map(([v, w]) => [[u, v], [u, w]]),
+      pesos: conPesos ? g2.aristas.map((a) => pesoEn(g2, a) ?? 1) : null
     }));
     if (operacion === OPERACIONES.CARTESIANO) {
       copiasDeG2();
       g2.vertices.forEach((v) => grupos.push({
         tipo: 'copia-g1', v,
         usa: { g1: { vertices: [], aristas: g1.aristas }, g2: { vertices: [v], aristas: [] } },
-        aristas: g1.aristas.map(([u, w]) => [[u, v], [w, v]])
+        aristas: g1.aristas.map(([u, w]) => [[u, v], [w, v]]),
+        pesos: conPesos ? g1.aristas.map((a) => pesoEn(g1, a) ?? 1) : null
       }));
     } else if (operacion === OPERACIONES.TENSORIAL) {
       g1.aristas.forEach(([u, u2]) => grupos.push({
         tipo: 'cruce', arista: [u, u2],
         usa: { g1: { vertices: [], aristas: [[u, u2]] }, g2: { vertices: [], aristas: g2.aristas } },
-        aristas: g2.aristas.flatMap(([v, v2]) => [[[u, v], [u2, v2]], [[u, v2], [u2, v]]])
+        aristas: g2.aristas.flatMap(([v, v2]) => (dirigido ? [[[u, v], [u2, v2]]] : [[[u, v], [u2, v2]], [[u, v2], [u2, v]]])),
+        pesos: null
       }));
     } else {
       copiasDeG2();
       g1.aristas.forEach(([u, u2]) => grupos.push({
         tipo: 'todos', arista: [u, u2],
         usa: { g1: { vertices: [], aristas: [[u, u2]] }, g2: { vertices: [], aristas: [] } },
-        aristas: g2.vertices.flatMap((v) => g2.vertices.map((w) => [[u, v], [u2, w]]))
+        aristas: g2.vertices.flatMap((v) => g2.vertices.map((w) => [[u, v], [u2, w]])),
+        pesos: conPesos ? g2.vertices.flatMap(() => g2.vertices.map(() => pesoEn(g1, [u, u2]) ?? 1)) : null
       }));
     }
     const total = grupos.reduce((suma, g) => suma + g.aristas.length, 0);
-    return { vertices, grupos, total };
+    return { vertices, grupos, total, dirigido, conPesos };
   }
 
   // La cuenta de aristas de cada operación, con su fórmula y sus números.
@@ -152,7 +164,9 @@
       return { formula: '|V₁|·|A₂| + |V₂|·|A₁|', numeros: `${n1} · ${m2} + ${n2} · ${m1}`, valor: n1 * m2 + n2 * m1 };
     }
     if (operacion === OPERACIONES.TENSORIAL) {
-      return { formula: '2·|A₁|·|A₂|', numeros: `2 · ${m1} · ${m2}`, valor: 2 * m1 * m2 };
+      return g1.dirigido
+        ? { formula: '|A₁|·|A₂|', numeros: `${m1} · ${m2}`, valor: m1 * m2 }
+        : { formula: '2·|A₁|·|A₂|', numeros: `2 · ${m1} · ${m2}`, valor: 2 * m1 * m2 };
     }
     return { formula: '|V₁|·|A₂| + |V₂|²·|A₁|', numeros: `${n1} · ${m2} + ${n2}² · ${m1}`, valor: n1 * m2 + n2 * n2 * m1 };
   }

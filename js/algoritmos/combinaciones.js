@@ -35,16 +35,20 @@
     [COMBINACIONES.SUMA]: { v: 'V₁ ∪ V₂', a: 'A₁ ∪ A₂ ∪ {u–v : u ∈ V₁, v ∈ V₂}', dicho: 'las de los dos y todas las que unen V₁ con V₂' }
   });
 
-  const escrita = (arista) => arista.join('–');
+  // En un dirigido, con flecha (2026-11-29).
+  let escrita = (arista) => arista.join('–');
   const cuantas = (n) => `${n} ${n === 1 ? 'arista' : 'aristas'}`;
   const cuantos = (n) => `${n} ${n === 1 ? 'vértice' : 'vértices'}`;
   const conjunto = (lista) => (lista.length ? `{${lista.join(', ')}}` : '∅');
 
   function recorrer(g1, g2, operacion) {
+    escrita = (arista) => arista.join(g1.dirigido ? '→' : '–');
     const { vertices, revisiones, aristas } = combinaciones.combinar(g1, g2, operacion);
     const simbolo = SIMBOLOS[operacion];
     const titulo = `${TITULOS[operacion]} ${simbolo}`;
-    const regla = REGLAS[operacion];
+    const regla = operacion === COMBINACIONES.SUMA && g1.dirigido
+      ? { ...REGLAS[operacion], a: 'A₁ ∪ A₂ ∪ {u→v, v→u : u ∈ V₁, v ∈ V₂}', dicho: 'las de los dos y todas las que unen V₁ con V₂, en los dos sentidos' }
+      : REGLAS[operacion];
     const esSuma = operacion === COMBINACIONES.SUMA;
     const a1 = aristasDe(g1);
     const a2 = aristasDe(g2);

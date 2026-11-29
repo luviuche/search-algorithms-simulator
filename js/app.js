@@ -1659,14 +1659,22 @@
       const { COMBINACIONES } = dominio.combinaciones;
       const reune = (operacion) => dominio.combinaciones.es(operacion);
       const de = (operacion) => (reune(operacion) ? algoritmos.combinaciones : algoritmos.operaciones);
-      const leer = (texto, nombre, operacion) => (reune(operacion)
-        ? dominio.combinaciones.leer(texto, nombre)
-        : dominio.operaciones.leerOperando(texto, nombre));
+      // **Dirigidos, y con pesos en el cartesiano y la composición** (pedido
+      // del docente, 2026-11-29): los dos operandos son del tipo elegido, y
+      // pesos solo donde cada arista del resultado copia una de un operando.
+      // Sin tipo —los guardados antes—, no dirigidos.
+      const CON_PESOS = [OPERACIONES.CARTESIANO, OPERACIONES.COMPOSICION];
+      const leer = (texto, nombre, operacion, tipo) => {
+        const dirigido = tipo === dominio.grafo.TIPOS.DIRIGIDO;
+        return reune(operacion)
+          ? dominio.combinaciones.leer(texto, nombre, dirigido)
+          : dominio.operaciones.leerOperando(texto, nombre, undefined, { dirigido, pesos: CON_PESOS.includes(operacion) });
+      };
       const operandos = (estructura) => {
         const p = estructura && estructura.parametros;
         if (!p) return null;
-        const g1 = leer(p.aristas1, 'G₁', p.operacion);
-        const g2 = leer(p.aristas2, 'G₂', p.operacion);
+        const g1 = leer(p.aristas1, 'G₁', p.operacion, p.tipo);
+        const g2 = leer(p.aristas2, 'G₂', p.operacion, p.tipo);
         return g1.valido && g2.valido ? { g1: g1.grafo, g2: g2.grafo, operacion: p.operacion } : null;
       };
       const tamano = (g) => `${g.vertices.length} v · ${g.aristas.length} a`;
@@ -1679,16 +1687,20 @@
         grafo: {
           esquemas: ['n:1', 'n:0', 'A', 'a', 'n:*'],
           maximo: (datos) => (reune(String(datos.get('operacion'))) ? dominio.combinaciones.VERTICES_MAXIMOS : dominio.operaciones.VERTICES_MAXIMOS),
-          dirigido: false
+          pesos: (datos) => CON_PESOS.includes(String(datos.get('operacion')))
         },
-        ayuda: `Una por renglón, sus dos vértices: números o letras. Un vértice solo en su renglón queda aislado. Hasta ${dominio.combinaciones.VERTICES_MAXIMOS} vértices, o ${dominio.operaciones.VERTICES_MAXIMOS} en los productos.`,
+        ayuda: `Una por renglón, sus dos vértices: números o letras, y en el cartesiano y la composición, si tiene, su peso. Un vértice solo en su renglón queda aislado. Hasta ${dominio.combinaciones.VERTICES_MAXIMOS} vértices, o ${dominio.operaciones.VERTICES_MAXIMOS} en los productos.`,
         validar: (entrada, { parametros }) => {
-          const { operacion } = parametros;
-          const lectura = leer(entrada, nombre, operacion);
+          const { operacion, tipo } = parametros;
+          const lectura = leer(entrada, nombre, operacion, tipo);
+          // Con un peso donde no se usa, se dice por qué.
+          if (!lectura.valido && !CON_PESOS.includes(operacion) && /^\s*\S+\s+\S+\s+\d+\s*$/m.test(entrada)) {
+            return { valido: false, mensaje: `${nombre}: ${reune(operacion) ? 'en las operaciones de conjuntos' : 'en el producto tensorial'} las aristas no llevan peso; solo el cartesiano y la composición lo heredan. Quítelo.` };
+          }
           if (!lectura.valido) return { valido: false, mensaje: lectura.mensaje };
           // La suma pide que no compartan vértices: se mira al leer G₂.
           if (numero === 2 && reune(operacion)) {
-            const g1 = leer(parametros.aristas1, 'G₁', operacion);
+            const g1 = leer(parametros.aristas1, 'G₁', operacion, tipo);
             const impedimento = g1.valido && dominio.combinaciones.impedimento(g1.grafo, lectura.grafo, operacion);
             if (impedimento) return { valido: false, mensaje: impedimento };
           }
@@ -1701,6 +1713,8 @@
         descripcion: 'Unión, intersección, diferencia, suma, suma anillo, productos y composición de dos grafos',
         orientacion: 'grafo',
         operaciones: true,
+        // El dibujo lee los operandos por aquí, con su tipo.
+        operandosDe: operandos,
         calculo: true,
         // El aviso dice lo mismo: en una ventana chica se suelta para que
         // quepa el resultado (ver `ajustarGrafo`).
@@ -1738,8 +1752,9 @@
         },
         vistaPrevia: (datos) => {
           const operacion = String(datos.get('operacion'));
-          const g1 = leer(datos.get('aristas1'), 'G₁', operacion);
-          const g2 = leer(datos.get('aristas2'), 'G₂', operacion);
+          const tipo = datos.get('tipo');
+          const g1 = leer(datos.get('aristas1'), 'G₁', operacion, tipo);
+          const g2 = leer(datos.get('aristas2'), 'G₂', operacion, tipo);
           if (!g1.valido && !g2.valido) return null;
           return { g1: g1.valido ? g1.grafo : null, g2: g2.valido ? g2.grafo : null, operacion };
         },
@@ -1762,6 +1777,12 @@
             validar: (entrada) => (Object.values(OPERACIONES).includes(entrada) || reune(entrada)
               ? { valido: true, valor: entrada }
               : { valido: false, mensaje: 'Elija la operación.' })
+          },
+          // Entra en no dirigido; vale para los dos operandos.
+          {
+            ...PARAMETRO_TIPO_DE_GRAFO,
+            opciones: PARAMETRO_TIPO_DE_GRAFO.opciones.slice().reverse(),
+            ayuda: 'Los dos operandos son del mismo tipo. En la suma de dirigidos, las aristas nuevas van en los dos sentidos.'
           },
           operando('G₁', 1, '1 2\n2 3'),
           operando('G₂', 2, '2 3\n3 4')
