@@ -136,3 +136,18 @@ test('todos los pareamientos: el triángulo tiene tres, y uno completo de 7 son 
   for (let i = 1; i <= 7; i++) for (let j = i + 1; j <= 7; j++) lineas.push(`${i} ${j}`);
   assert.equal(pareamientos.todos(pareamientos.leerGrafo(lineas.join('\n')).grafo).demasiados, true);
 });
+
+// **Dirigido y con pesos** (2026-11-29): un pareamiento sigue siendo aristas
+// sin vértices en común; «1 2» y «2 1» son dos arcos, y el peso va al final.
+test('dirigido y ponderado: se lee, y el máximo no cambia', () => {
+  const { leerGrafo, maximo, comoTexto } = CC2.dominio.pareamientos;
+  const g = leerGrafo('1 2 3\n2 1 4\n2 3 5\n3 4 2\n4 1 6', 'dirigido').grafo;
+  assert.equal(g.tipo, 'dirigido');
+  assert.equal(g.conPesos, true);
+  assert.deepEqual(g.aristas.map((a) => `${a.nombre}${a.origen}${a.destino}:${a.peso}`), ['a12:3', 'b21:4', 'c23:5', 'd34:2', 'e41:6']);
+  assert.equal(maximo(g).length, 2);
+  assert.equal(comoTexto(g).split('\n')[0], 'a 1 2 3', 'el peso se guarda');
+  assert.equal(leerGrafo('1 2\n2 1', 'no-dirigido').valido, false, 'sin direcciones, 2 1 repite 1 2');
+  assert.deepEqual(leerGrafo('a I M 4', 'no-dirigido').grafo.aristas.map((a) => [a.nombre, a.origen, a.destino, a.peso]), [['a', 'I', 'M', 4]]);
+  assert.deepEqual(leerGrafo('a 1 2', 'no-dirigido').grafo.aristas.map((a) => a.peso), [1], 'una minúscula delante es el nombre');
+});

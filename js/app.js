@@ -2145,10 +2145,11 @@
       const puntosDe = (estructura) => plano.leerPuntos(estructura.parametros.puntos).puntos;
       const tituloDe = (estructura) => algoritmos.envolvente.TITULOS[estructura.parametros.metodo];
       const soloPareamiento = { parametro: 'modo', valor: Object.values(MODOS) };
-      const leer = (texto) => dominio.pareamientos.leerGrafo(texto);
+      // Dirigido o no (2026-11-29); sin tipo —los guardados antes—, no dirigido.
+      const leer = (texto, tipo) => dominio.pareamientos.leerGrafo(texto, tipo || 'no-dirigido');
       const grafoDe = (estructura) => {
         const p = estructura && estructura.parametros;
-        return p && p.aristas ? leer(p.aristas).grafo : null;
+        return p && p.aristas ? leer(p.aristas, p.tipo).grafo : null;
       };
       const nombres = (texto, grafo) => dominio.pareamientos.leerNombres(texto, grafo, 'M').nombres || [];
       const caminosDe = (texto, grafo) => String(texto || '').split(/\r?\n/).map((r) => r.trim()).filter(Boolean)
@@ -2160,7 +2161,7 @@
         pareamientos: true,
         deEnvolvente,
         puntosDe,
-        leerGrafo: leer,
+        leerGrafo: (texto, p = {}) => leer(texto, p.tipo),
         nombresDeAristas: true,
         calculo: true,
         // Repite la tabla y el aviso: en una ventana chica se suelta.
@@ -2183,7 +2184,9 @@
         mensajeCreacion: (estructura) => {
           if (deEnvolvente(estructura)) return `Conjunto de ${puntosDe(estructura).length} puntos. Método: ${tituloDe(estructura)}.`;
           const grafo = grafoDe(estructura);
-          return `Grafo creado: ${grafo.vertices.length} vértices, ${grafo.aristas.length} aristas.`;
+          return `${grafo.tipo === 'dirigido' ? 'Grafo dirigido' : 'Grafo'} creado: ${grafo.vertices.length} vértices, ${grafo.aristas.length} aristas`
+            + (grafo.tipo === 'dirigido' ? '; la dirección no cambia qué aristas se pueden emparejar' : '')
+            + (grafo.conPesos ? '; los pesos no cambian los pareamientos' : '') + '.';
         },
         detalleReciente: (estructura) => (deEnvolvente(estructura)
           ? `${puntosDe(estructura).length} puntos · ${tituloDe(estructura)}`
@@ -2209,7 +2212,7 @@
             const lectura = plano.leerPuntos(datos.get('puntos'));
             return lectura.valido ? { puntos: lectura.puntos } : null;
           }
-          const lectura = leer(datos.get('aristas'));
+          const lectura = leer(datos.get('aristas'), datos.get('tipo'));
           return lectura.valido ? lectura.grafo : null;
         },
         parametros: [
@@ -2258,15 +2261,22 @@
                 : { valido: false, mensaje: lectura.mensaje };
             }
           },
+          // Entra en no dirigido, como en las hojas del docente.
+          {
+            ...PARAMETRO_TIPO_DE_GRAFO,
+            opciones: PARAMETRO_TIPO_DE_GRAFO.opciones.slice().reverse(),
+            soloCon: soloPareamiento,
+            ayuda: 'En un dirigido se dibujan las flechas; un pareamiento sigue siendo aristas sin vértices en común.'
+          },
           {
             ...PARAMETRO_ARISTAS,
             soloCon: soloPareamiento,
             renglones: 7,
             marcador: 'a 1 2\nb 2 3\nc 3 4',
-            grafo: { esquemas: ['n:1', 'n:0', 'A', 'n:*'], maximo: VERTICES_MAXIMOS, dirigido: false, rotulos: true },
-            ayuda: `Una por renglón: su nombre, si se quiere, y sus dos vértices, números o letras. Hasta ${VERTICES_MAXIMOS} vértices.`,
+            grafo: { esquemas: ['n:1', 'n:0', 'A', 'n:*'], maximo: VERTICES_MAXIMOS, rotulos: true, pesos: true },
+            ayuda: `Una por renglón: su nombre, si se quiere, sus dos vértices, números o letras, y si tiene, su peso. Hasta ${VERTICES_MAXIMOS} vértices.`,
             validar: (entrada, { parametros }) => {
-              const lectura = leer(entrada);
+              const lectura = leer(entrada, parametros.tipo);
               if (!lectura.valido) return { valido: false, mensaje: lectura.mensaje };
               // Cada pareamiento es un paso: con demasiados, no se siguen.
               if (parametros.modo === MODOS.TODOS && dominio.pareamientos.todos(lectura.grafo).demasiados) {
@@ -2286,7 +2296,7 @@
             ayuda: 'Sus aristas. Al llegar al máximo es el inicial, y se puede dejar vacío.',
             // Va después de las aristas: se valida contra el grafo.
             validar: (entrada, { parametros }) => {
-              const lectura = leer(parametros.aristas);
+              const lectura = leer(parametros.aristas, parametros.tipo);
               if (!lectura.valido) return { valido: true, valor: '' };
               const m = dominio.pareamientos.leerNombres(entrada, lectura.grafo, 'M');
               if (!m.valido) return { valido: false, mensaje: m.mensaje };
@@ -2309,7 +2319,7 @@
             marcador: 'a b d',
             ayuda: 'Opcional: uno por renglón, sus aristas en orden. Sirven para seguir una hoja; sin ellos, la aplicación toma el más corto.',
             validar: (entrada, { parametros }) => {
-              const lectura = leer(parametros.aristas);
+              const lectura = leer(parametros.aristas, parametros.tipo);
               if (!lectura.valido) return { valido: true, valor: '' };
               const grafo = lectura.grafo;
               let M = dominio.pareamientos.leerNombres(parametros.pareamiento, grafo, 'M').nombres || [];

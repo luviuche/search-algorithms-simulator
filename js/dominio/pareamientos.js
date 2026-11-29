@@ -42,7 +42,14 @@
   // de las hojas usa I, M, S, L…, y por eso con dos partes no hay nombre: la
   // primera es un vértice. Van en el orden en que aparecen: así se escoge
   // cómo quedan alrededor del círculo.
-  function leerGrafo(texto) {
+  // **Dirigido y con pesos** (pedido del docente, 2026-11-29). En un dirigido
+  // un pareamiento sigue siendo arcos sin vértices en común (Bang-Jensen y
+  // Gutin): la dirección no cambia cuáles se pueden emparejar, y «1 2» y «2 1»
+  // son dos arcos. El peso va al final, como lo escribe el editor: «1 2 5» o
+  // «a 1 2 5»; con tres partes, una minúscula delante es el nombre («a 1 2»).
+  function leerGrafo(texto, tipo = 'no-dirigido') {
+    const dirigido = tipo === 'dirigido';
+    let conPesos = false;
     const renglones = String(texto || '').split(/\r?\n|;/).map((r) => r.trim()).filter(Boolean);
     const vertices = [];
     const aristas = [];
@@ -51,7 +58,15 @@
     for (const [indice, renglon] of renglones.entries()) {
       const partes = renglon.split(/[\s,\-–>]+/).filter(Boolean);
       const donde = `Renglón ${indice + 1} («${renglon}»)`;
-      if (partes.length > 3) return { valido: false, mensaje: `${donde}: una arista lleva su nombre, si se quiere, y sus dos vértices.` };
+      if (partes.length > 4) return { valido: false, mensaje: `${donde}: una arista lleva su nombre, si se quiere, sus dos vértices y, si tiene, su peso.` };
+      let peso = null;
+      const esNumero = (p) => /^[0-9]+$/.test(p);
+      if (partes.length === 4 || (partes.length === 3 && esNumero(partes[2]) && !/^[a-z]/.test(partes[0]))) {
+        if (!esNumero(partes[partes.length - 1])) return { valido: false, mensaje: `${donde}: el peso es un entero de 0 a 999.` };
+        peso = Number(partes.pop());
+        if (peso > 999) return { valido: false, mensaje: `${donde}: el peso es un entero de 0 a 999.` };
+        conPesos = true;
+      }
       const nombre = partes.length === 3 ? partes.shift() : null;
       if (nombre !== null) {
         if (!NOMBRE.test(nombre)) return { valido: false, mensaje: `${donde}: el nombre de una arista es una letra, o una letra y hasta dos cifras más.` };
@@ -65,10 +80,10 @@
       if (partes.length === 1) continue;
       const [origen, destino] = partes;
       if (origen === destino) return { valido: false, mensaje: `${donde}: un pareamiento no usa lazos; quítelo.` };
-      const clave = [origen, destino].sort().join('|');
+      const clave = dirigido ? `${origen}>${destino}` : [origen, destino].sort().join('|');
       if (vistas.has(clave)) return { valido: false, mensaje: `${donde}: esa arista ya está en el renglón ${vistas.get(clave) + 1}.` };
       vistas.set(clave, indice);
-      aristas.push({ origen, destino, peso: 1, nombre, nombreEscrito: nombre !== null });
+      aristas.push({ origen, destino, peso: peso === null ? 1 : peso, nombre, nombreEscrito: nombre !== null });
     }
     if (aristas.length === 0) return { valido: false, mensaje: 'Escriba al menos una arista: sus dos vértices, por ejemplo «1 2».' };
     if (vertices.length > VERTICES_MAXIMOS) {
@@ -80,12 +95,12 @@
       while (nombres.has(nombreEnOrden(siguiente))) siguiente++;
       arista.nombre = nombreEnOrden(siguiente++);
     }
-    return { valido: true, grafo: { tipo: 'no-dirigido', vertices, aristas, conPesos: false } };
+    return { valido: true, grafo: { tipo: dirigido ? 'dirigido' : 'no-dirigido', vertices, aristas, conPesos } };
   }
 
   const comoTexto = (grafo) => {
     const conArista = new Set(grafo.aristas.flatMap((a) => [a.origen, a.destino]));
-    return grafo.aristas.map((a) => `${a.nombre} ${a.origen} ${a.destino}`)
+    return grafo.aristas.map((a) => `${a.nombre} ${a.origen} ${a.destino}${grafo.conPesos ? ` ${a.peso}` : ''}`)
       .concat(grafo.vertices.filter((v) => !conArista.has(v)))
       .join('\n');
   };
