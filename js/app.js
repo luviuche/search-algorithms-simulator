@@ -2198,6 +2198,10 @@
         deEnvolvente,
         puntosDe,
         leerGrafo: (texto, p = {}) => leer(texto, p.tipo),
+        // Un grafo de otro tema llega con un nombre por arista: aquí, con
+        // vértices de letra, «a b 2» se leería como un nombre y dos vértices.
+        // Solo hace falta si el primer vértice empieza con minúscula.
+        nombrarAristaImportada: (i, [u]) => (/^[a-z]/.test(u) ? `${'abcdefghijklmnopqrstuvwxyz'[i % 26]}${i >= 26 ? Math.floor(i / 26) : ''}` : null),
         nombresDeAristas: true,
         calculo: true,
         // Repite la tabla y el aviso: en una ventana chica se suelta.

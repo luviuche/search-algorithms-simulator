@@ -168,9 +168,53 @@
   //     pero la regla del destino las pone en otro sitio: es lo interesante
   //     del asunto —las mismas doce claves por módulo y por plegamiento— pero
   //     hay que avisarlo, o parecerá que el archivo se abrió mal.
+  // **Un grafo se abre en otro tema de grafos** (pedido del usuario,
+  // 2026-11-29). Cada tema escribe sus aristas casi igual —«u v peso»—, y lo
+  // que cambia es si pone el nombre delante: pareamientos siempre («a 1 2»),
+  // los de `dominio.grafo` solo si se escribió, y el árbol de expansión, las
+  // operaciones y las transformaciones nunca —el árbol usa letras como
+  // vértices, así que «a b 2» son dos vértices y un peso—. De ahí sale un
+  // grafo neutral, sin nombres: `{ tipo, vertices, aristas: [[u, v, peso]],
+  // conPesos }`. Las operaciones entre grafos guardan dos; se toma G₁.
+  const SIN_NOMBRE = ['expansion', 'transformaciones', 'operaciones'];
+  function grafoDeArchivo(datos) {
+    const p = (datos && datos.parametros) || {};
+    const texto = typeof p.aristas === 'string' ? p.aristas : typeof p.aristas1 === 'string' ? p.aristas1 : null;
+    if (texto === null) return null;
+    const conNombre = datos.tema === 'pareamientos';
+    const vertices = [];
+    const aristas = [];
+    const ver = (v) => { if (!vertices.includes(v)) vertices.push(v); };
+    for (const renglon of texto.split(/\r?\n|;/).map((r) => r.trim()).filter(Boolean)) {
+      let partes = renglon.split(/[\s,]+/).filter(Boolean);
+      if (partes.length === 1) { ver(partes[0]); continue; }
+      const numero = (x) => /^[0-9]+$/.test(x);
+      // ¿El primero es un nombre?
+      const nombrado = conNombre ? partes.length >= 3
+        : partes.length === 4 || (partes.length === 3 && !SIN_NOMBRE.includes(datos.tema) && !numero(partes[0]));
+      if (nombrado) partes = partes.slice(1);
+      const [u, v, peso] = partes;
+      if (u === undefined || v === undefined) continue;
+      ver(u);
+      ver(v);
+      aristas.push([u, v, peso !== undefined && numero(peso) ? Number(peso) : null]);
+    }
+    if (!aristas.length && !vertices.length) return null;
+    return {
+      tipo: p.tipo === 'dirigido' ? 'dirigido' : 'no-dirigido',
+      vertices,
+      aristas,
+      conPesos: aristas.some((a) => a[2] !== null)
+    };
+  }
+
   function compatibilidad(datos, destino) {
     if (datos.tema === destino.tema) {
       return { abre: true, recoloca: false };
+    }
+    // Un grafo, a otro tema de grafos: se carga en su editor.
+    if (destino.recibeGrafo && grafoDeArchivo(datos)) {
+      return { abre: true, grafo: true };
     }
     // **Un archivo sin claves no cruza de tema, en ninguna de las dos
     // direcciones.** Lo que lo define son los parámetros de su tema —`r`, `B`,
@@ -289,6 +333,6 @@
     comoTexto,
     hayDialogoDeGuardado,
     guardar,
-    leer
+    leer, grafoDeArchivo
   };
 })();

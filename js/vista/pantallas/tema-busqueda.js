@@ -1923,8 +1923,75 @@
         tema: config.id,
         modo: config.modo || dominio.estructura.MODOS.ORDENADA,
         tipoClave: config.claveEsLetra ? 'alfabetica' : 'numerica',
-        sinClaves: !!config.sinClaves
+        sinClaves: !!config.sinClaves,
+        // Un tema que define su grafo en el editor recibe el de otro tema.
+        recibeGrafo: (config.parametros || []).some((parametro) => parametro.grafo)
       });
+    }
+
+    // **El grafo de otro tema, en el editor de este** (pedido del usuario,
+    // 2026-11-29). No se crea nada: cada tema pide sus propias opciones —qué
+    // hallar, la operación, el conjunto—, así que el grafo queda en «Definir
+    // el grafo», con su tipo, y el estudiante elige y crea. Lo que este tema
+    // no usa —pesos, dirección— se deja, y se dice.
+    function cargarGrafoDeOtroTema(datos) {
+      const grafo = persistencia.archivo.grafoDeArchivo(datos);
+      const campo = (config.parametros || []).find((parametro) => parametro.grafo);
+      const formulario = dom.configuracion;
+      if (!grafo || !campo || !formulario) return;
+      const valorDe = (x) => (typeof x === 'function' ? x(new FormData(formulario)) : x);
+      const tieneTipo = (config.parametros || []).some((parametro) => parametro.nombre === 'tipo');
+      const avisos = [];
+      if (grafo.tipo === 'dirigido' && !tieneTipo) avisos.push('aquí es no dirigido');
+      const conPesos = grafo.conPesos && valorDe(campo.grafo.pesos);
+      if (grafo.conPesos && !conPesos) avisos.push('los pesos se dejaron, este tema no los usa');
+      const conArista = new Set(grafo.aristas.flatMap(([u, v]) => [u, v]));
+      const escribir = (nombreDe) => grafo.aristas.map(([u, v, peso], i) => {
+        const base = `${nombreDe(u)} ${nombreDe(v)}${conPesos && peso !== null ? ` ${peso}` : ''}`;
+        const nombre = config.nombrarAristaImportada && config.nombrarAristaImportada(i, [nombreDe(u), nombreDe(v)]);
+        return nombre ? `${nombre} ${base}` : base;
+      }).concat(grafo.vertices.filter((v) => !conArista.has(v)).map(nombreDe)).join('\n');
+
+      // Lo que hubiera en pantalla se va: el grafo nuevo se ve en la vista previa.
+      invalidarReproduccion();
+      estado.estructura = null;
+      const poner = (nombre, valor) => {
+        const control = formulario.querySelector(`[name="${nombre}"]`);
+        if (!control) return;
+        control.value = valor;
+        control.dispatchEvent(new Event('change', { bubbles: true }));
+        control.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      if (tieneTipo) poner('tipo', grafo.tipo);
+      poner(campo.nombre, escribir((v) => v));
+      // Un tema que numera sus vértices —el coloreado, los conjuntos— no lee
+      // las letras del árbol: se renumeran en su orden, y se dice.
+      const seLeeAqui = () => !config.vistaPrevia || Boolean(config.vistaPrevia(new FormData(formulario)));
+      if (!seLeeAqui() && grafo.vertices.some((v) => !/^[0-9]+$/.test(v))) {
+        const enOrden = grafo.vertices.slice().sort((x, y) => x.localeCompare(y, 'es', { numeric: true }));
+        const numero = new Map(enOrden.map((v, i) => [v, String(i + 1)]));
+        poner(campo.nombre, escribir((v) => numero.get(v)));
+        if (seLeeAqui()) avisos.push(`los vértices pasan a números: ${enOrden.map((v) => `${v} → ${numero.get(v)}`).join(', ')}`);
+      }
+      entrarSinEstructura();
+      dom.cinta.elegir('crear');
+      ponerEscritura(true);
+      const de = datos.titulo || datos.tema;
+      // La dirección cuenta solo si el selector de tipo se ve con lo que está
+      // elegido —en el árbol de expansión, solo con circuitos y cortes—.
+      const selectorDeTipo = formulario.querySelector('[data-campo="tipo"]');
+      const tipoSeUsa = tieneTipo && selectorDeTipo && !selectorDeTipo.hidden;
+      if (grafo.tipo === 'dirigido' && tieneTipo && !tipoSeUsa) avisos.push('la dirección no se usa con lo que está elegido');
+      // En las operaciones entre grafos entra como G₁.
+      if (campo.nombre === 'aristas1') avisos.push('entra como G₁; falta escribir G₂');
+      const cuantas = `${grafo.vertices.length} vértices y ${grafo.aristas.length} ${grafo.aristas.length === 1 ? 'arista' : 'aristas'}`;
+      // Si este tema no lo puede leer así —el coloreado numera sus vértices, y
+      // el árbol los trae con letra—, se dice; el editor dice por qué.
+      const seLee = seLeeAqui();
+      mostrarAlerta(seLee ? 'info' : 'error', `Grafo de «${de}» en el editor: ${cuantas}${grafo.tipo === 'dirigido' && tipoSeUsa ? ', dirigido' : ''}`
+        + `${avisos.length ? `; ${avisos.join(', y ')}` : ''}. `
+        + (seLee ? 'Elija qué hacer y pulse Crear.' : 'Así no vale en este tema: corríjalo en el editor, que dice por qué.'));
+      registrarBitacora(`Grafo abierto de «${de}»: ${cuantas}.`);
     }
 
     // Una reciente se abre por el mismo camino que un archivo de su tema, con
@@ -1995,6 +2062,10 @@
     // `recienteId`, si lo que se abre es una reciente: sigue siendo esa, y no
     // una nueva. Un archivo abierto entra a la lista como una estructura más.
     function cargarDatos(datos, cruce, { recienteId = null } = {}) {
+      if (cruce && cruce.grafo) {
+        cargarGrafoDeOtroTema(datos);
+        return;
+      }
       invalidarReproduccion();
 
       // **Del archivo salen las claves; lo demás depende de quién lo abra.**

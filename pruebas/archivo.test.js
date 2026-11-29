@@ -288,3 +288,21 @@ test('un archivo de una de las cinco funciones hash de antes abre en el tema ún
   assert.deepEqual(datos.parametros, { posiciones: [1, 2], n0: 24, funcion: 'truncamiento' });
   assert.equal(archivo.validar({ ...viejo, tema: 'secuencial' }).datos.tema, 'secuencial', 'los demás no cambian');
 });
+
+// **Un grafo se abre en otro tema de grafos** (2026-11-29): de cada formato
+// sale el mismo grafo neutral, sin nombres.
+test('el grafo de un archivo, leído igual venga del tema que venga', () => {
+  const { grafoDeArchivo, compatibilidad } = CC2.persistencia.archivo;
+  const lee = (tema, parametros) => grafoDeArchivo({ tema, parametros });
+  assert.deepEqual(lee('pareamientos', { aristas: 'a 1 2\nb 2 3 5' }).aristas, [['1', '2', null], ['2', '3', 5]]);
+  assert.deepEqual(lee('expansion', { aristas: 'a b 2\nb c 3' }).aristas, [['a', 'b', 2], ['b', 'c', 3]], 'en el árbol, «a b 2» son dos vértices y un peso');
+  assert.deepEqual(lee('floyd', { aristas: '1 2 4\na 2 3\n3' }).vertices, ['1', '2', '3']);
+  assert.deepEqual(lee('floyd', { aristas: '1 2 4\na 2 3' }).aristas, [['1', '2', 4], ['2', '3', null]], 'en Floyd, «a 2 3» lleva nombre');
+  assert.equal(lee('operaciones', { aristas1: '1 2\n2 3', tipo: 'dirigido' }).tipo, 'dirigido', 'de las operaciones, G₁ con su tipo');
+  assert.equal(lee('secuencial', {}), null, 'un archivo de claves no trae grafo');
+  // Cruza a un tema que recibe grafos; no a uno de claves, ni un archivo de claves.
+  const deGrafo = { tema: 'floyd', sinClaves: true, parametros: { aristas: '1 2' } };
+  assert.deepEqual(compatibilidad(deGrafo, { tema: 'coloreado', sinClaves: true, recibeGrafo: true }), { abre: true, grafo: true });
+  assert.equal(compatibilidad(deGrafo, { tema: 'secuencial', sinClaves: false, recibeGrafo: false }).abre, false);
+  assert.equal(compatibilidad({ tema: 'indices', sinClaves: true, parametros: { r: 10 } }, { tema: 'coloreado', sinClaves: true, recibeGrafo: true }).abre, false);
+});
