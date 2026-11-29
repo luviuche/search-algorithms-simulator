@@ -18,6 +18,7 @@
     [METODOS.DIVIDE]: 'Divide y vencerás',
     [METODOS.QUICKHULL]: 'QuickHull',
     [METODOS.GRAHAM]: 'Graham',
+    [METODOS.INCREMENTAL]: 'Incremental',
     [METODOS.JARVIS]: 'Jarvis'
   });
 
@@ -45,7 +46,10 @@
     const anotar = (datos) => pasos.push(crearPaso(datos.tipo || TIPOS_PASO.CALCULO, {
       ...base, vertical: null, segmentos: [], estados: {}, ...datos, tipo: datos.tipo || TIPOS_PASO.CALCULO
     }));
-    const metodos = { [METODOS.DIVIDE]: divide, [METODOS.QUICKHULL]: quickhull, [METODOS.GRAHAM]: graham, [METODOS.JARVIS]: jarvis };
+    const metodos = {
+      [METODOS.DIVIDE]: divide, [METODOS.QUICKHULL]: quickhull, [METODOS.GRAHAM]: graham,
+      [METODOS.INCREMENTAL]: incremental, [METODOS.JARVIS]: jarvis
+    };
     const hallada = metodos[metodo](puntos, anotar);
 
     // El cierre, igual en los cuatro: extremos, internos y las medidas. En
@@ -281,6 +285,94 @@
       }
     }
     return desdeLaIzquierda(pila);
+  }
+
+  // ── Incremental (pág. 12): ir añadiendo puntos ─────────────────────────
+  // Como el pseudocódigo: los puntos por su x, el triángulo de los tres
+  // primeros y, por cada uno de los siguientes —siempre fuera, porque es el de
+  // más a la derecha—, se borran los bordes que se ven desde él y se une a las
+  // dos tangentes, hu y hl. Dos pasos por punto: lo que se ve y se borra, y la
+  // unión.
+  function incremental(puntos, anotar) {
+    const orden = puntos.slice().sort(plano.porX);
+    let cierre = plano.extremos(orden.slice(0, 3));
+    const fuera = [];
+    const filas = (actuales = []) => [fila('Orden por x', orden), fila('Envolvente', cierre, actuales), fila('Borrados', enOrden(fuera))];
+    anotar({
+      estados: pintar([orden.slice(3), 'rango'], [cierre, 'encontrada']),
+      segmentos: lados(cierre, 'encontrada'),
+      conjuntos: filas(cierre),
+      extremos: cierre.length,
+      descartados: 0,
+      calculo: [
+        { etiqueta: 'Orden por x', expresion: nombres(orden).join(', '), resultado: '', activa: false },
+        { etiqueta: 'Triángulo', expresion: conjunto(orden.slice(0, 3)), resultado: '', activa: true }
+      ],
+      mensaje: `Se ordenan los puntos por su x: ${nombres(orden).join(', ')}. Con los tres primeros, el triángulo ${conjunto(orden.slice(0, 3))}.`
+    });
+    for (const p of orden.slice(3)) {
+      // Los bordes que se ven desde p: los que no lo tienen a la izquierda —en
+      // línea también, porque p, el de más a la derecha, queda en su
+      // prolongación y el punto de en medio deja de ser extremo—. Van
+      // seguidos; los puntos de en medio se borran.
+      const n = cierre.length;
+      const seVe = cierre.map((a, k) => !aLaIzquierda(a, cierre[(k + 1) % n], p));
+      const inicio = seVe.findIndex((v, k) => v && !seVe[(k - 1 + n) % n]);
+      // Todo en una recta hasta aquí: la envolvente son sus dos puntas.
+      if (inicio === -1) {
+        const antes = cierre;
+        cierre = plano.extremos(cierre.concat(p));
+        fuera.push(...antes.filter((q) => !cierre.includes(q)));
+        anotar({
+          estados: pintar([fuera, 'descartada'], [cierre, 'encontrada'], [[p], 'evaluacion']),
+          segmentos: lados(cierre, 'encontrada'),
+          conjuntos: filas([p]),
+          extremos: cierre.length,
+          descartados: fuera.length,
+          calculo: [{ etiqueta: p.nombre, expresion: coordenadas(p), resultado: 'en línea', activa: true }],
+          mensaje: `${p.nombre} ${coordenadas(p)} está en la misma recta: la envolvente son sus dos puntas, ${enLista(nombres(cierre))}.`
+        });
+        continue;
+      }
+      const vistos = [];
+      let k = inicio;
+      while (seVe[k]) { vistos.push(k); k = (k + 1) % n; }
+      const hu = cierre[inicio];
+      const hl = cierre[k];
+      const borrados = vistos.slice(1).map((i) => cierre[i]);
+      const bordes = vistos.map((i) => ({ a: cierre[i], b: cierre[(i + 1) % n], clase: 'evaluacion' }));
+      anotar({
+        tipo: TIPOS_PASO.COMPARACION,
+        estados: pintar([orden.filter((q) => !cierre.includes(q) && !fuera.includes(q) && q !== p), 'rango'],
+          [fuera, 'descartada'], [cierre, 'encontrada'], [borrados, 'descartada'], [[p], 'evaluacion']),
+        segmentos: lados(cierre, 'encontrada').filter((s) => !bordes.some((b) => b.a === s.a && b.b === s.b)).concat(bordes),
+        conjuntos: filas(),
+        extremos: cierre.length,
+        descartados: fuera.length,
+        calculo: [
+          { etiqueta: p.nombre, expresion: coordenadas(p), resultado: '', activa: false },
+          { etiqueta: 'Se ven', expresion: bordes.map((b) => `${b.a.nombre}–${b.b.nombre}`).join(', '), resultado: String(bordes.length), activa: true }
+        ],
+        mensaje: `${p.nombre} ${coordenadas(p)} está fuera. Desde él se ven ${bordes.length === 1 ? 'el borde' : 'los bordes'} ${enLista(bordes.map((b) => `${b.a.nombre}–${b.b.nombre}`))}`
+          + (borrados.length ? `: ${enLista(nombres(borrados))} ${borrados.length === 1 ? 'se borra' : 'se borran'}.` : '.')
+      });
+      // Insertar p entre hu y hl.
+      const quedan = cierre.filter((q) => !borrados.includes(q));
+      const en = quedan.indexOf(hu);
+      cierre = quedan.slice(0, en + 1).concat(p, quedan.slice(en + 1));
+      fuera.push(...borrados);
+      anotar({
+        estados: pintar([orden.filter((q) => !cierre.includes(q) && !fuera.includes(q)), 'rango'], [fuera, 'descartada'], [cierre, 'encontrada'], [[p], 'evaluacion']),
+        segmentos: lados(cierre, 'encontrada').filter((s) => s.a !== p && s.b !== p)
+          .concat({ a: hu, b: p, clase: 'evaluacion' }, { a: p, b: hl, clase: 'evaluacion' }),
+        conjuntos: filas([p]),
+        extremos: cierre.length,
+        descartados: fuera.length,
+        calculo: [{ etiqueta: 'Tangentes', expresion: `${hu.nombre} y ${hl.nombre}`, resultado: `${hu.nombre}–${p.nombre}–${hl.nombre}`, activa: true }],
+        mensaje: `${p.nombre} se une a ${hu.nombre} y a ${hl.nombre}, las tangentes: entra a la envolvente entre ellos.`
+      });
+    }
+    return desdeLaIzquierda(cierre);
   }
 
   // ── Jarvis (pág. 13): rodear la nube ───────────────────────────────────

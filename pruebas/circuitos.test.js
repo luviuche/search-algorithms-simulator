@@ -105,3 +105,36 @@ test('con demasiados circuitos se avisa, en vez de mostrar cientos de pasos', ()
   assert.equal(circuitos(completo).demasiados, true);
   assert.equal(cortes(completo).demasiados, true);
 });
+
+// **Dirigidos** (2026-11-29): 1 si la arista va en el sentido del circuito o
+// del corte, −1 si va en contra. El grafo morado del documento de apoyo:
+// a 1→2, b 2→5, c 5→4, d 2→4, e 3→4, f 3→1.
+const MORADO = (() => {
+  const grafo = expansion.leerGrafo('1 2\n2 5\n5 4\n2 4\n3 4\n3 1').grafo;
+  grafo.tipo = 'dirigido';
+  return grafo;
+})();
+
+test('dirigido: la matriz de circuitos del grafo morado, como la del docente', () => {
+  const { lista } = circuitos(MORADO);
+  assert.deepEqual(matriz(MORADO, lista).valores.map((fila) => fila.join(' ')), [
+    '0 1 1 -1 0 0', '1 0 0 1 -1 1', '1 1 1 0 -1 1'
+  ]);
+});
+
+test('dirigido: el fundamental va en el sentido de su cuerda, y el corte en el de su rama', () => {
+  const T = MORADO.aristas.filter((a) => ['a', 'b', 'c', 'e'].includes(a.nombre));
+  for (const c of circuitosFundamentales(MORADO, T)) assert.equal(c.signos[c.cuerda.nombre], 1, c.nombre);
+  for (const c of cortesFundamentales(MORADO, T)) assert.equal(c.signos[c.rama.nombre], 1, c.nombre);
+  // Un corte: lo que cruza en el mismo sentido que su primera arista lleva 1.
+  const aislaUno = cortes(MORADO).lista.find((c) => c.lado.length === 1 && c.lado[0] === '1');
+  assert.deepEqual(aislaUno.signos, { a: 1, f: -1 }, 'a sale de 1 y f llega');
+  // Sin tipo, todo 1, como antes.
+  const noDirigido = expansion.leerGrafo('1 2\n2 5\n5 4\n2 4\n3 4\n3 1').grafo;
+  assert.ok(matriz(noDirigido, circuitos(noDirigido).lista).valores.flat().every((v) => v >= 0));
+});
+
+test('dirigido: los avisos dicen cuál va en contra', () => {
+  const pasos = recorrer(MORADO, { metodo: 'kruskal', hallar: HALLAR.CIRCUITOS });
+  assert.match(pasos[1].mensaje, /La d va en contra: −1\./);
+});

@@ -79,17 +79,17 @@
       id: 'grafos',
       titulo: 'Grafos',
       descripcion: 'Vértices, aristas, y los recorridos y propiedades que se derivan de ellos',
-      // Agrupados en submódulos desde el 2026-11-25. Los no construidos siguen
-      // aquí —`disponible: false`— y no se dibujan: la entrega no muestra lo
-      // que no está (decisión del usuario).
+      // Agrupados en submódulos desde el 2026-11-25. Euler y Hamilton,
+      // recorridos e isomorfismo, y conectividad se quitaron del catálogo el
+      // 2026-11-29: no se vieron en clase y no hay material (decisión del
+      // usuario). Los conjuntos de corte están en el árbol de expansión.
       hijos: [
         {
           id: 'caminos',
           titulo: 'Caminos y árboles',
           hijos: [
             { id: 'grafos-floyd', titulo: 'Caminos mínimos', descripcion: 'Floyd, Dijkstra y Bellman con función ordinal', tema: 'floyd', disponible: true },
-            { id: 'grafos-expansion', titulo: 'Árbol de expansión — Prim y Kruskal', corto: 'Árbol de expansión', descripcion: 'El de menor o mayor peso que une todos los vértices', tema: 'expansion', disponible: true },
-            { id: 'grafos-euler', titulo: 'Circuitos de Euler y Hamilton', descripcion: '', tema: null, disponible: false }
+            { id: 'grafos-expansion', titulo: 'Árbol de expansión — Prim y Kruskal', corto: 'Árbol de expansión', descripcion: 'El de menor o mayor peso que une todos los vértices', tema: 'expansion', disponible: true }
           ]
         },
         {
@@ -112,9 +112,7 @@
             // Dos temas en uno (decisión del usuario, 2026-11-03).
             { id: 'grafos-pareamientos', titulo: 'Pareamientos y envolventes', corto: 'Pareamientos', descripcion: 'Pareamiento máximo y envolvente convexa', tema: 'pareamientos', disponible: true }
           ]
-        },
-        { id: 'grafos-def', titulo: 'Definiciones, recorridos e isomorfismo', descripcion: '', tema: null, disponible: false },
-        { id: 'grafos-corte', titulo: 'Conjuntos de corte y conectividad', descripcion: '', tema: null, disponible: false }
+        }
       ]
     }
   ];
@@ -2216,7 +2214,9 @@
             etiqueta: 'Método',
             soloCon: { parametro: 'modo', valor: plano.MODO },
             botones: 'chicos',
-            opciones: Object.values(plano.METODOS).map((valor) => ({ valor, etiqueta: algoritmos.envolvente.TITULOS[valor], icono: valor })),
+            opciones: Object.values(plano.METODOS).map((valor) => ({
+              valor, etiqueta: algoritmos.envolvente.TITULOS[valor], icono: valor === plano.METODOS.INCREMENTAL ? 'insertar' : valor
+            })),
             ayuda: 'Todos llegan a los mismos extremos, por caminos distintos.',
             validar: (entrada) => (Object.values(plano.METODOS).includes(entrada)
               ? { valido: true, valor: entrada }
@@ -2369,9 +2369,16 @@
     expansion: (() => {
       const { METODOS, OBJETIVOS, VERTICES_MAXIMOS } = dominio.expansion;
       const leer = (texto) => dominio.expansion.leerGrafo(texto);
+      // **Circuitos y cortes, también dirigidos** (2026-11-29): con 1 y −1,
+      // como el grafo morado del documento de apoyo. El árbol y el centro
+      // siguen siendo de un no dirigido.
+      const CON_DIRECCION = ['circuitos', 'fundamentales', 'cortes', 'cortes-fundamentales'];
+      const esDirigido = (tipo, hallar) => tipo === dominio.grafo.TIPOS.DIRIGIDO && CON_DIRECCION.includes(hallar);
       const grafoDe = (estructura) => {
         const p = estructura && estructura.parametros;
-        return p && p.aristas ? leer(p.aristas).grafo : null;
+        const grafo = p && p.aristas ? leer(p.aristas).grafo : null;
+        if (grafo && esDirigido(p.tipo, p.hallar)) grafo.tipo = dominio.grafo.TIPOS.DIRIGIDO;
+        return grafo;
       };
       const nombreDe = (metodo) => (metodo === METODOS.PRIM ? 'Prim' : metodo === METODOS.DADO ? 'árbol escrito' : 'Kruskal');
       const objetivoDe = (estructura) => estructura.parametros.objetivo || OBJETIVOS.MINIMO;
@@ -2400,7 +2407,12 @@
         descripcion: 'Prim y Kruskal: el árbol de menor o de mayor peso que toca todos los vértices de un grafo conexo, con sus ramas y cuerdas; su centro o bicentro; y los circuitos y conjuntos de corte, con sus matrices',
         orientacion: 'grafo',
         expansion: true,
-        leerGrafo: leer,
+        // El dibujo lee el grafo por aquí: con el tipo, si es dirigido.
+        leerGrafo: (texto, p = {}) => {
+          const lectura = leer(texto);
+          if (lectura.valido && esDirigido(p.tipo, p.hallar)) lectura.grafo.tipo = dominio.grafo.TIPOS.DIRIGIDO;
+          return lectura;
+        },
         calculo: true,
         // Repite la tabla y el aviso: en una ventana chica se suelta.
         calculoPrescindible: true,
@@ -2440,6 +2452,7 @@
         nombreArchivo: (estructura) => `expansion-${hallarDe(estructura)}-${objetivoDe(estructura)}-${estructura.parametros.metodo}-${grafoDe(estructura).vertices.length}v`,
         vistaPrevia: (datos) => {
           const lectura = leer(datos.get('aristas'));
+          if (lectura.valido && esDirigido(datos.get('tipo'), datos.get('hallar'))) lectura.grafo.tipo = dominio.grafo.TIPOS.DIRIGIDO;
           return lectura.valido ? lectura.grafo : null;
         },
         parametros: [
@@ -2464,10 +2477,20 @@
                 : { valido: false, mensaje: 'Elija qué hallar.' };
             }
           },
+          // Dirigido o no, solo con circuitos y cortes; entra en no dirigido.
+          {
+            ...PARAMETRO_TIPO_DE_GRAFO,
+            opciones: PARAMETRO_TIPO_DE_GRAFO.opciones.slice().reverse(),
+            soloCon: { parametro: 'hallar', valor: CON_DIRECCION },
+            ayuda: 'En un dirigido, la matriz lleva 1 si la arista va en el sentido del circuito o del corte y −1 si va en contra.'
+          },
           {
             nombre: 'objetivo',
             etiqueta: 'Árbol',
-            soloCon: { parametro: 'hallar', valor: conArbol },
+            // Solo con el árbol y su centro: para los fundamentales el material
+            // pide «el árbol generador mínimo» (2026-11-29; además, con el tipo
+            // la cinta no cabía a 1366 px).
+            soloCon: { parametro: 'hallar', valor: [HALLAR.ARBOL, HALLAR.CENTRO] },
             botones: 'chicos',
             opciones: [
               { valor: OBJETIVOS.MINIMO, etiqueta: 'De expansión mínimo', corta: 'Mínimo', icono: 'menor' },
@@ -2505,7 +2528,8 @@
             marcador: '4 2 2\n4 3 8\n4 5 1\n2 3 10\n3 5 2\n3 1 4\n2 1 5',
             grafo: {
               esquemas: ['n:1', 'n:0', 'A', 'a', 'n:*'], pesos: true, ponderadoPorDefecto: true,
-              maximo: VERTICES_MAXIMOS, dirigido: false, rotulos: true, porExtremos: true
+              maximo: VERTICES_MAXIMOS, rotulos: true, porExtremos: true,
+              dirigido: (datos) => esDirigido(datos.get('tipo'), datos.get('hallar'))
             },
             ayuda: `Una por renglón: sus dos vértices, números o letras, y su peso. Sin peso vale 1. Con vértices numerados se nombran a, b, c… en el orden escrito; con letras, por sus extremos (ab). El grafo debe ser conexo. Hasta ${VERTICES_MAXIMOS} vértices.`,
             validar: (entrada, { parametros }) => {
@@ -2546,7 +2570,7 @@
             corta: 'Ramas',
             grupo: 'Ramas',
             soloCon: { parametro: 'metodo', valor: METODOS.DADO, salvo: { parametro: 'hallar', valor: sinArbol } },
-            marcador: 'a b e f',
+            marcador: 'a b',
             ayuda: 'Los nombres de sus n − 1 aristas, sin ciclos.',
             validar: (entrada, { parametros }) => {
               const lectura = leer(parametros.aristas);

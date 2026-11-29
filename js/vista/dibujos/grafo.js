@@ -31,7 +31,7 @@
     function grafoDeLaEstructura() {
       const p = (estado.estructura && estado.estructura.parametros) || {};
       if (!p.aristas) return null;
-      if (leido.texto !== p.aristas || leido.tipo !== p.tipo || leido.algoritmo !== p.algoritmo) {
+      if (leido.texto !== p.aristas || leido.tipo !== p.tipo || leido.algoritmo !== p.algoritmo || leido.hallar !== p.hallar) {
         // Sin tipo —el coloreado no lo pide— es no dirigido, como en app.js.
         // Un tema puede leer su grafo a su manera: pareamientos, con vértices
         // letra; los caminos mínimos, según el algoritmo.
@@ -39,7 +39,7 @@
           ? config.leerGrafo(p.aristas, p)
           : dominio.grafo.leerGrafo(p.aristas, p.tipo || dominio.grafo.TIPOS.NO_DIRIGIDO,
             config.verticesMaximos ? { verticesMaximos: config.verticesMaximos } : undefined);
-        leido = { texto: p.aristas, tipo: p.tipo, algoritmo: p.algoritmo, grafo: lectura.valido ? lectura.grafo : null };
+        leido = { texto: p.aristas, tipo: p.tipo, algoritmo: p.algoritmo, hallar: p.hallar, grafo: lectura.valido ? lectura.grafo : null };
       }
       return leido.grafo;
     }
@@ -193,6 +193,7 @@
         svg('path', { d: 'M0,0 L10,5 L0,10 z', class: `grafo__punta grafo__punta--${estadoPunta}` }, marcador);
       }
 
+      const PUNTA_DE = { emparejada: 'encontrada', 'del-camino': 'evaluacion', cuerda: 'rango', 'en-camino': 'evaluacion' };
       const aristas = svg('g', { class: 'grafo__aristas' }, dibujo);
       const pesos = svg('g', { class: 'grafo__pesos' }, dibujo);
       // **Dos diagonales que se cruzan a la mitad** —las del cuadrado del
@@ -242,7 +243,9 @@
           class: 'grafo__arista' + (estadoArista ? ` grafo__arista--${estadoArista}` : '')
             + (colorArista ? ` grafo__arista--color grafo__color--${colorArista}` : '')
             + papelDeAristaEnPareamiento(paso, arista.nombre) + papelDeAristaEnExpansion(paso, arista.nombre),
-          'marker-end': dirigido ? `url(#grafo-punta-${estadoArista || 'normal'})` : ''
+          // Los estados sin punta propia —los de circuitos y cortes— usan la
+          // de su color.
+          'marker-end': dirigido ? `url(#grafo-punta-${PUNTA_DE[estadoArista] || estadoArista || 'normal'})` : ''
         }, aristas);
         // Al lado de la mitad y hacia afuera de la curva: el peso, o en la
         // representación matricial el nombre de la arista, que es el rótulo

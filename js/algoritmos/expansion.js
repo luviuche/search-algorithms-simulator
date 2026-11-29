@@ -329,6 +329,12 @@
   // marca va en `marcas` —estado por vértice y por arista—, aparte del árbol.
   const circuitos = window.CC2.dominio.circuitos;
   const conComas = (aristas) => lista(aristas.map((a) => a.nombre));
+  // En un dirigido, las que van en contra llevan −1, y se dice cuáles.
+  const enContra = (c) => (c.signos ? c.aristas.filter((a) => c.signos[a.nombre] === -1) : []);
+  const conSignos = (c) => {
+    const contra = enContra(c);
+    return contra.length ? ` ${contra.length === 1 ? 'La' : 'Las'} ${conComas(contra)} ${contra.length === 1 ? 'va' : 'van'} en contra: −1.` : '';
+  };
 
   function pasosDeFilas({ grafo, lista: filas, r, intro, tituloCalculo, fase, cada, cierre, comun: propio = {} }) {
     // Lo de cada fila, de una vez: al terminar, un clic en una fila la vuelve
@@ -379,7 +385,7 @@
           { etiqueta: c.nombre, expresion: c.recorrido.join(' – '), resultado: '', activa: false },
           { etiqueta: 'Aristas', expresion: llaves(nombres(c.aristas)), resultado: String(c.aristas.length), activa: true }
         ],
-        mensaje: `${c.nombre}: ${c.recorrido.join('–')}, con las aristas ${llaves(nombres(c.aristas))}. Su fila lleva 1 en ${conComas(c.aristas)}.`
+        mensaje: `${c.nombre}: ${c.recorrido.join('–')}, con las aristas ${llaves(nombres(c.aristas))}. Su fila lleva 1 en ${conComas(c.aristas.filter((a) => !c.signos || c.signos[a.nombre] === 1))}.${conSignos(c)}`
       }),
       cierre: `Matriz de circuitos: ${filas.length} circuitos por ${grafo.aristas.length} aristas.`
     });
@@ -400,7 +406,7 @@
           { etiqueta: c.nombre, expresion: llaves(nombres(c.aristas)), resultado: String(c.aristas.length), activa: true },
           { etiqueta: 'Partes', expresion: `${llaves(c.lado)} y ${llaves(c.otro)}`, resultado: '', activa: false }
         ],
-        mensaje: `${c.nombre} = ${llaves(nombres(c.aristas))}: al quitarlas, ${llaves(c.lado)} queda separado de ${llaves(c.otro)}.`
+        mensaje: `${c.nombre} = ${llaves(nombres(c.aristas))}: al quitarlas, ${llaves(c.lado)} queda separado de ${llaves(c.otro)}.${conSignos(c)}`
       }),
       cierre: `Matriz de conjuntos de corte: ${filas.length} cortes por ${grafo.aristas.length} aristas.`
     });
@@ -428,7 +434,7 @@
           { etiqueta: 'En el árbol', expresion: c.recorrido.slice(1).join(' – '), resultado: llaves(nombres(c.camino)), activa: false },
           { etiqueta: c.nombre, expresion: llaves(nombres(c.aristas)), resultado: String(c.aristas.length), activa: true }
         ],
-        mensaje: `${c.nombre}, de la cuerda ${c.cuerda.nombre}: el árbol une ${c.cuerda.destino} con ${c.cuerda.origen} por ${c.recorrido.slice(1).join('–')}, y con la cuerda cierra el circuito ${llaves(nombres(c.aristas))}.`
+        mensaje: `${c.nombre}, de la cuerda ${c.cuerda.nombre}: el árbol une ${c.cuerda.destino} con ${c.cuerda.origen} por ${c.recorrido.slice(1).join('–')}, y con la cuerda cierra el circuito ${llaves(nombres(c.aristas))}.${conSignos(c)}`
       }),
       cierre: `Matriz de circuitos fundamentales: ${filas.length}, uno por cuerda.`
     }).slice(1);
@@ -458,6 +464,7 @@
           ],
           mensaje: `${c.nombre}, de la rama ${c.rama.nombre}: sin ella el árbol queda en ${llaves(c.lado)} y ${llaves(c.otro)}; `
             + (cuerdas.length ? `entre las dos partes cruzan ${conComas(cuerdas)}, así que el corte es ${llaves(nombres(c.aristas))}.` : `ninguna cuerda cruza entre ellas: el corte es solo ${c.rama.nombre}.`)
+            + conSignos(c)
         };
       },
       cierre: `Matriz de cortes fundamentales: ${filas.length}, uno por rama.`

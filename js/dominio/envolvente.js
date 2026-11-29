@@ -15,7 +15,9 @@
   const { ordenNatural } = window.CC2.dominio.operaciones;
 
   const MODO = 'envolvente';
-  const METODOS = Object.freeze({ DIVIDE: 'divide', QUICKHULL: 'quickhull', GRAHAM: 'graham', JARVIS: 'jarvis' });
+  // El incremental (pág. 12), desde el 2026-11-29: en el orden del material,
+  // después de Graham y QuickHull y antes de Jarvis.
+  const METODOS = Object.freeze({ DIVIDE: 'divide', QUICKHULL: 'quickhull', GRAHAM: 'graham', INCREMENTAL: 'incremental', JARVIS: 'jarvis' });
   const PUNTOS_MAXIMOS = 16;
   const COORDENADA_MAXIMA = 99;
   const NOMBRE = /^([a-zA-Z][0-9]{0,2}|[0-9]{1,2})$/;
@@ -187,7 +189,7 @@
   const enOrden = (puntos) => puntos.slice().sort((p, q) => ordenNatural(p.nombre, q.nombre));
 
   window.CC2.dominio.envolvente = {
-    MODO, METODOS, PUNTOS_MAXIMOS, leerPuntos, comoTexto, giro, aLaIzquierda, aLaDerecha, distancia, aLaRecta,
+    MODO, METODOS, PUNTOS_MAXIMOS, leerPuntos, comoTexto, giro, aLaIzquierda, aLaDerecha, distancia, aLaRecta, porX,
     extremos, medidas, partir, cardinales, masLejano, masAbajo, porAngulo, siguienteDeJarvis, enOrden
   };
 })();

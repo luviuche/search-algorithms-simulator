@@ -2,7 +2,7 @@
 
 **An interactive, step-by-step simulator of search algorithms and data structures, built for the course _Ciencias de la Computación II_ (Systems Engineering, Universidad Distrital Francisco José de Caldas).**
 
-> 🚧 **Work in progress.** Every search topic in the menu is built and usable. The graphs unit is under way: shortest paths with Floyd's, Dijkstra's and Bellman's algorithms, matrix representation, graph coloring, operations between two graphs and on a single graph, independent and dominating sets, matchings and convex hulls are built; the rest of the unit is not built yet (see [Roadmap](#roadmap)).
+Every topic seen in class is built and usable: the search unit and the graphs unit, from shortest paths and matrix representation to spanning trees, circuits and cut sets, coloring, operations, independent and dominating sets, matchings and convex hulls (see [Roadmap](#roadmap) for what is still open).
 
 In class, a search algorithm is usually explained on a whiteboard, one frame at a time. This simulator makes that explanation reproducible. You create a data structure, insert keys, then search for or delete them, and **watch the algorithm walk through the structure one step at a time**. A counter keeps track of every comparison and every access.
 
@@ -64,8 +64,8 @@ The user interface is in **Spanish**, the language of the course.
 | Matchings: reach a maximum matching by inverting augmenting paths, chosen by the app or written by hand as in the professor's sheets, or check a given matching edge by edge | ✅ |
 | Convex hulls of a set of points: divide and conquer and QuickHull as in the professor's sheets, Graham and Jarvis, with perimeter, area, diameter and width | ✅ |
 | Minimum or maximum spanning tree with Kruskal (edges by weight, accepted or rejected for closing a cycle) or Prim (from a chosen vertex, the lightest edge leaving the tree, or the heaviest for the maximum), with the total weight and whether another tree weighs the same; then its branches and rank, chords and nullity, also for a tree written by hand | ✅ |
-| Circuits and cut sets in matrix form | 🚧 Planned |
-| Definitions, traversals, Euler and Hamilton circuits | 🚧 Planned |
+| Circuits, fundamental circuits, cut sets and fundamental cut sets, each marked on the graph next to its row of the matrix, with every row reviewable once the run ends | ✅ |
+| All the matchings of a graph, each marked as maximal, maximum or perfect | ✅ |
 
 ## Running it
 
@@ -101,7 +101,6 @@ The design decisions, the professor's rules for each topic, and the reasons behi
 
 ## Roadmap
 
-- The rest of the graphs unit.
 - Printable/PDF export of a session: the structure, the log and the metrics.
 
 ## Author

@@ -120,3 +120,17 @@ test('los puntos: con nombre o sin él, y los errores con su renglón', () => {
   assert.match(error('A 1 1\nB 2 2'), /al menos tres/);
   assert.match(error('A 1 1\nB 2 2\nC 3 3'), /misma recta/);
 });
+
+// **Incremental** (pág. 12 del material, 2026-11-29): los puntos por su x, el
+// triángulo de los tres primeros, y cada punto nuevo borra los bordes que ve
+// y se une a las dos tangentes. Dos pasos por punto.
+test('incremental: el triángulo de los tres primeros y dos pasos por punto', () => {
+  const puntos = leer('A 0 0\nB 4 0\nC 4 4\nD 0 4\nE 1 2');
+  const pasos = recorrer(puntos, METODOS.INCREMENTAL);
+  assert.match(pasos[0].mensaje, /por su x: A, D, E, B, C\. Con los tres primeros, el triángulo \{A, D, E\}/);
+  assert.equal(pasos.length, 1 + 2 * 2 + 1, 'el triángulo, B y C con dos pasos cada uno, y el cierre');
+  assert.match(pasos[1].mensaje, /^B \(4, 0\) está fuera\. Desde él se ven/);
+  assert.match(pasos[2].mensaje, /^B se une a .* y a .*, las tangentes/);
+  assert.equal(ordenados(de(ultimo(pasos), 'Extremos')), 'A B C D');
+  assert.deepEqual(de(ultimo(pasos), 'Internos'), ['E']);
+});
