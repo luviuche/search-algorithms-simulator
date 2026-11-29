@@ -427,9 +427,13 @@
     etiqueta: 'Tipo de grafo',
     corta: 'Tipo',
     botones: 'chicos',
+    // **«No dirigido» arriba en todos los temas** (pedido del usuario,
+    // 2026-11-29). Con cuál entra cada tema lo dice `porDefecto`: Caminos
+    // mínimos y Representación matricial entran en dirigido, como sus
+    // ejemplos del docente; los demás, en no dirigido, que es la primera.
     opciones: [
-      { valor: 'dirigido', etiqueta: 'Dirigido', icono: 'dirigido', ayuda: 'Cada arista vale en un sentido.' },
-      { valor: 'no-dirigido', etiqueta: 'No dirigido', icono: 'no-dirigido', ayuda: 'Cada arista vale para los dos sentidos.' }
+      { valor: 'no-dirigido', etiqueta: 'No dirigido', icono: 'no-dirigido', ayuda: 'Cada arista vale para los dos sentidos.' },
+      { valor: 'dirigido', etiqueta: 'Dirigido', icono: 'dirigido', ayuda: 'Cada arista vale en un sentido.' }
     ],
     ayuda: 'En un no dirigido, cada arista vale para los dos sentidos.',
     validar: (entrada) => (Object.values(dominio.grafo.TIPOS).includes(entrada)
@@ -1244,7 +1248,7 @@
             return NOMBRES[valor] ? { valido: true, valor } : { valido: false, mensaje: 'Elija el algoritmo.' };
           }
         },
-        { ...PARAMETRO_TIPO_DE_GRAFO, soloCon: { parametro: 'algoritmo', valor: [ALGORITMOS.FLOYD, ALGORITMOS.DIJKSTRA] } },
+        { ...PARAMETRO_TIPO_DE_GRAFO, porDefecto: 'dirigido', soloCon: { parametro: 'algoritmo', valor: [ALGORITMOS.FLOYD, ALGORITMOS.DIJKSTRA] } },
         {
           nombre: 'hallar',
           etiqueta: 'Qué hallar con Dijkstra',
@@ -1435,7 +1439,6 @@
       },
       vistaPrevia: vistaPreviaDeGrafo,
       parametros: [
-        PARAMETRO_TIPO_DE_GRAFO,
         {
           nombre: 'representacion',
           etiqueta: 'Representación',
@@ -1450,6 +1453,9 @@
             ? { valido: true, valor: entrada }
             : { valido: false, mensaje: 'Elija una representación.' })
         },
+        // El tipo, segundo: lo primero es lo que hace el tema, como en los
+        // demás temas de grafos (pedido del usuario, 2026-11-29).
+        { ...PARAMETRO_TIPO_DE_GRAFO, porDefecto: 'dirigido' },
         {
           nombre: 'caso',
           etiqueta: 'Valores en un dirigido',
@@ -1573,7 +1579,6 @@
         // tocan en sus dos extremos y llevan colores distintos.
         {
           ...PARAMETRO_TIPO_DE_GRAFO,
-          opciones: PARAMETRO_TIPO_DE_GRAFO.opciones.slice().reverse(),
           ayuda: 'Colorear no depende de la dirección. En un dirigido se dibujan las flechas, y «1 2» y «2 1» son dos aristas.'
         },
         {
@@ -1781,7 +1786,6 @@
           // Entra en no dirigido; vale para los dos operandos.
           {
             ...PARAMETRO_TIPO_DE_GRAFO,
-            opciones: PARAMETRO_TIPO_DE_GRAFO.opciones.slice().reverse(),
             ayuda: 'Los dos operandos son del mismo tipo. En la suma de dirigidos, las aristas nuevas van en los dos sentidos.'
           },
           operando('G₁', 1, '1 2\n2 3'),
@@ -1922,7 +1926,6 @@
           // Entra en no dirigido.
           {
             ...PARAMETRO_TIPO_DE_GRAFO,
-            opciones: PARAMETRO_TIPO_DE_GRAFO.opciones.slice().reverse(),
             ayuda: 'En un dirigido, «1 2» y «2 1» son dos arcos, al fusionar cada uno conserva su sentido y el complemento son los pares ordenados que faltan.'
           },
           {
@@ -2098,7 +2101,6 @@
           // Entra en no dirigido, como en las hojas del docente.
           {
             ...PARAMETRO_TIPO_DE_GRAFO,
-            opciones: PARAMETRO_TIPO_DE_GRAFO.opciones.slice().reverse(),
             ayuda: 'En un dirigido, un vértice domina a los que les manda un arco; independiente sigue siendo sin arcos entre ellos.'
           },
           {
@@ -2304,7 +2306,6 @@
           // Entra en no dirigido, como en las hojas del docente.
           {
             ...PARAMETRO_TIPO_DE_GRAFO,
-            opciones: PARAMETRO_TIPO_DE_GRAFO.opciones.slice().reverse(),
             soloCon: soloPareamiento,
             ayuda: 'En un dirigido se dibujan las flechas; un pareamiento sigue siendo aristas sin vértices en común.'
           },
@@ -2562,7 +2563,6 @@
           // Dirigido o no, solo con circuitos y cortes; entra en no dirigido.
           {
             ...PARAMETRO_TIPO_DE_GRAFO,
-            opciones: PARAMETRO_TIPO_DE_GRAFO.opciones.slice().reverse(),
             soloCon: { parametro: 'hallar', valor: CON_DIRECCION },
             ayuda: 'En un dirigido, la matriz lleva 1 si la arista va en el sentido del circuito o del corte y −1 si va en contra.'
           },

@@ -1303,6 +1303,9 @@
         const corta = parametro.corta || parametro.etiqueta;
         if (parametro.opciones) {
           const select = crearLista(parametro.nombre, parametro.opciones);
+          // Con cuál entra, si no es la primera (2026-11-29: el tipo de grafo
+          // va siempre «No dirigido» arriba, y algunos temas entran en dirigido).
+          if (parametro.porDefecto) select.value = parametro.porDefecto;
           if (parametro.botones) {
             const galeria = cinta.crearGaleria({ select, opciones: parametro.opciones, chicos: parametro.botones === 'chicos' });
             galeria.setAttribute('role', 'group');
