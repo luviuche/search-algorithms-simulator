@@ -9,7 +9,12 @@
   const T = (x, y, t, c = '', k) => `<text x="${x}" y="${y}" class="${c}"${paso(k)}>${t}</text>`;
   const L = (x1, y1, x2, y2, c = '', k) => `<path d="M${x1},${y1}L${x2},${y2}" class="linea ${c}"${paso(k)}/>`;
   const P = (d, c = '', k) => `<path d="${d}" class="linea ${c}"${paso(k)}/>`;
-  const C = (x, y, w, h, t = '', c = '', k) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="forma ${c}"${paso(k)}/>` + (t === '' ? '' : T(x + w / 2, y + h / 2 + 1, t, c.includes('apagada') ? 'apagada' : ''));
+  // **La casilla y su número van juntos en un grupo** (2026-11-29): pegadas,
+  // la vecina se dibujaba encima del borde grueso de la resaltada y le tapaba
+  // un lado (visto por el usuario: «el amarillo no rellena el cuadro»). Así
+  // la resaltada se puede pasar al frente con su número (`alFrente`).
+  const C = (x, y, w, h, t = '', c = '', k) => `<g class="celda"><rect x="${x}" y="${y}" width="${w}" height="${h}" class="forma ${c}"${paso(k)}/>`
+    + (t === '' ? '' : T(x + w / 2, y + h / 2 + 1, t, c.includes('apagada') ? 'apagada' : '')) + '</g>';
   const N = (x, y, t = '', c = '', k, r = 16) => `<circle cx="${x}" cy="${y}" r="${r}" class="opaca"/><circle cx="${x}" cy="${y}" r="${r}" class="forma ${c}"${paso(k)}/>` + (t === '' ? '' : T(x, y + 1, t));
   const peso = (x, y, t) => `<circle cx="${x}" cy="${y}" r="10" class="opaca"/>` + T(x, y + 1, t, 'rot');
   // Grafo: vértices {nombre:[x,y]}, aristas [a, b, peso, clase, k].
@@ -24,6 +29,19 @@
     return s;
   }
   const flecha = (x1, y, x2, c = '', k) => P(`M${x1},${y}H${x2}M${x2 - 8},${y - 6}L${x2},${y}L${x2 - 8},${y + 6}`, c, k);
+  // La punta de una flecha que llega a (x, y) viniendo en la dirección
+  // (dx, dy): dos rayas iguales a 30° de la línea. Escritas a mano, la de la
+  // búsqueda secuencial sobresalía y la de binaria externa no se leía como
+  // punta (2026-11-29).
+  const punta = (x, y, dx, dy, largo = 9) => {
+    const n = Math.hypot(dx, dy);
+    const [bx, by] = [-dx / n, -dy / n];
+    const ala = (s) => {
+      const [c, si] = [Math.cos(s), Math.sin(s)];
+      return `${(x + largo * (bx * c - by * si)).toFixed(1)},${(y + largo * (bx * si + by * c)).toFixed(1)}`;
+    };
+    return `M${ala(Math.PI / 6)}L${x},${y}L${ala(-Math.PI / 6)}`;
+  };
   const abajo = (x, y1, y2, c = '', k) => P(`M${x},${y1}V${y2}M${x - 6},${y2 - 8}L${x},${y2}L${x + 6},${y2 - 8}`, c, k);
 
   // Las casillas van pegadas, como en la pantalla de trabajo (2026-11-25).
@@ -59,7 +77,7 @@
     let s = '<path d="M20,40a46,15 0 0 1 92,0v100a46,15 0 0 1 -92,0z" class="forma"/><path d="M20,40a46,15 0 0 0 92,0M20,74a46,15 0 0 0 92,0M20,107a46,15 0 0 0 92,0" class="linea"/>';
     s += flecha(122, 90, 160, 'eval', 1);
     [[0, 'apagada'], [1, 'eval'], [2, '']].forEach(([i, c]) => {
-      for (let j = 0; j < 4; j++) s += C(181 + j * 29, 30 + i * 49, 29, 34, '', j === 2 && i === 1 ? 'hall' : c, i + 1 + (j === 2 && i === 1 ? 1 : 0));
+      for (let j = 0; j < 4; j++) s += C(181 + j * 29, 30 + i * 49, 29, 34, '', j === 2 && i === 1 ? 'hall' : c, i + 1);
     });
     return s + T(177 + 62, 16, 'bloques', 'rot');
   };
@@ -67,14 +85,14 @@
     const claves = [58, 12, 31, 47, 25, 63];
     return arreglo(claves, 74, 44, 44, { 0: ['apagada', 1], 1: ['apagada', 2], 2: ['apagada', 3], 3: ['hall', 4] })
       + claves.map((_, i) => T(centro(i, 6, 44), 134, i + 1, 'rot')).join('')
-      + P('M50,62 q22,-34 44,0 q22,-34 44,0 q22,-34 44,0 M174,53 L182,62 L187,50') + T(182, 28, '47', 'hall');
+      + P(`M50,62 q22,-34 44,0 q22,-34 44,0 q22,-34 44,0 ${punta(182, 62, 22, 34)}`) + T(182, 28, '47', 'hall');
   };
   E.binaria = () => {
     const c = ['05', 12, 23, 31, 47, 58, 63];
     const fila = (y, cl) => arreglo(c, y, 36, 34, cl);
     return fila(18, { 3: ['eval', 1] })
       + fila(72, { 0: ['apagada', 2], 1: ['apagada', 2], 2: ['apagada', 2], 3: ['apagada', 2], 5: ['eval', 2] })
-      + fila(126, { 0: ['apagada', 3], 1: ['apagada', 3], 2: ['apagada', 3], 3: ['apagada', 3], 4: ['hall', 4], 5: ['apagada', 3], 6: ['apagada', 3] });
+      + fila(126, { 0: ['apagada', 3], 1: ['apagada', 3], 2: ['apagada', 3], 3: ['apagada', 3], 4: ['hall', 3], 5: ['apagada', 3], 6: ['apagada', 3] });
   };
   E.transformacion = () => {
     let s = C(14, 70, 56, 40, '31') + flecha(76, 90, 100, 'eval', 1)
@@ -108,7 +126,9 @@
     [['r', 'A', 0], ['r', 'q', 1, '', 0], ['q', 'B', 0], ['q', 'C', 1]],
     { r: ['hall', 3, '1', 18], q: ['eval', 2, '2/4', 22], A: ['', 0, 'A', 18], B: ['', 1, 'B', 18], C: ['', 1, 'C', 18] })
     + T(62, 86, '2/4', 'rot') + T(145, 148, '1/4', 'rot') + T(300, 148, '1/4', 'rot');
-  const bloque = (x, y, cl, k, marcada) => [0, 1, 2, 3].map((j) => C(x + j * 21, y, 21, 26, '', j === marcada ? 'hall' : cl, j === marcada ? k + 1 : k)).join('');
+  // La hallada aparece con su bloque, en el mismo paso: con un paso propio,
+  // mientras el bloque iba en naranja ella quedaba en blanco, como un hueco.
+  const bloque = (x, y, cl, k, marcada) => [0, 1, 2, 3].map((j) => C(x + j * 21, y, 21, 26, '', j === marcada ? 'hall' : cl, k)).join('');
   E['externa-secuencial'] = () => {
     let s = '';
     [['apagada', 1], ['apagada', 2], ['eval', 3], ['', 0]].forEach(([c, k], i) => { s += T(66, 31 + i * 40, `Bloque ${i + 1}`, 'rot') + bloque(124, 18 + i * 40, c, k, i === 2 ? 1 : -1); });
@@ -116,8 +136,8 @@
   };
   E['externa-binaria'] = () => {
     let s = '';
-    [['apagada', 2], ['apagada', 2], ['eval', 1], ['eval', 3], ['', 0]].forEach(([c, k], i) => { s += T(66, 22 + i * 34, `Bloque ${i + 1}`, 'rot') + bloque(124, 9 + i * 34, i === 2 ? 'eval' : c, k, i === 3 ? 2 : -1); });
-    return s + P('M224,90 q34,17 0,34 M234,118 L223,124 L228,112', 'eval', 3);
+    [['apagada', 1], ['apagada', 1], ['eval', 1], ['eval', 2], ['', 0]].forEach(([c, k], i) => { s += T(66, 22 + i * 34, `Bloque ${i + 1}`, 'rot') + bloque(124, 9 + i * 34, i === 2 ? 'eval' : c, k, i === 3 ? 2 : -1); });
+    return s + P(`M222,94 c26,0 26,30 4,30 ${punta(222, 124, -14, 0, 8)}`, 'eval', 2);
   };
   // La clave pasa por H(k) y cae directo en su bloque (2026-11-29).
   E['externa-hash'] = () => {
@@ -205,10 +225,24 @@
     return s;
   };
 
+  // Pasa una casilla al frente de sus vecinas —detrás de lo que se dibujó
+  // encima de todas, como la lupa—: justo después de la última casilla de su
+  // grupo.
+  function alFrente(forma) {
+    const celda = forma.parentNode;
+    if (!celda || !celda.classList || !celda.classList.contains('celda')) return;
+    const hermanas = [...celda.parentNode.children].filter((x) => x.classList && x.classList.contains('celda'));
+    const ultima = hermanas[hermanas.length - 1];
+    if (ultima !== celda) ultima.after(celda);
+  }
+  const RESALTADA = '.forma.eval, .forma.hall, .forma.col, .forma.dom';
+
   function crear(id) {
     const molde = document.createElement('template');
     molde.innerHTML = `<svg viewBox="0 0 320 180" class="miniatura" aria-hidden="true" focusable="false">${E[id] ? E[id]() : ''}</svg>`;
-    return molde.content.firstElementChild;
+    const svg = molde.content.firstElementChild;
+    svg.querySelectorAll(RESALTADA).forEach(alFrente);
+    return svg;
   }
 
   const existe = (id) => Object.prototype.hasOwnProperty.call(E, id);
@@ -227,10 +261,7 @@
     svg.classList.add('miniatura--recorriendo');
     let k = 0;
     const avanzar = () => {
-      for (const parte of partes) {
-        parte.classList.toggle('espera', orden(parte) > k);
-        parte.classList.toggle('actual', orden(parte) === k && k < ultimo);
-      }
+      mostrarPaso(svg, k, partes, ultimo);
       k++;
       if (k <= ultimo) window.setTimeout(avanzar, MS_POR_PASO);
       else {
@@ -244,5 +275,23 @@
   window.CC2 = window.CC2 || {};
   window.CC2.vista = window.CC2.vista || {};
   window.CC2.vista.componentes = window.CC2.vista.componentes || {};
-  window.CC2.vista.componentes.miniaturas = { crear, existe, recorrer };
+  // Un paso del recorrido: lo que no ha llegado en reposo, lo del paso en
+  // naranja y al frente. Aparte para poder fotografiar cada paso.
+  function mostrarPaso(svg, k, partes = [...svg.querySelectorAll('[data-k]')], ultimo = Math.max(...partes.map((p) => Number(p.dataset.k)))) {
+    svg.classList.add('miniatura--recorriendo');
+    // Lo que se apaga en el mismo paso en que se mira otra cosa —los
+    // descartes de binaria— aparece ya apagado, no en naranja: el naranja es
+    // lo que se compara. Lo que se apaga solo, en su propio paso —secuencial—,
+    // sí se ve en naranja antes de apagarse.
+    const delPaso = partes.filter((parte) => Number(parte.dataset.k) === k);
+    const otraCosa = delPaso.some((parte) => !parte.classList.contains('apagada'));
+    for (const parte of partes) {
+      const orden = Number(parte.dataset.k);
+      parte.classList.toggle('espera', orden > k);
+      parte.classList.toggle('actual', orden === k && k < ultimo && !(otraCosa && parte.classList.contains('apagada')));
+      if (orden === k) alFrente(parte);
+    }
+  }
+
+  window.CC2.vista.componentes.miniaturas = { crear, existe, recorrer, mostrarPaso, ids: () => Object.keys(E) };
 })();

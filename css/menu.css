@@ -436,5 +436,7 @@
 /* Mientras se recorre: lo que no ha llegado, en reposo; lo del paso, naranja. */
 .miniatura--recorriendo .espera.forma { fill: #fff; stroke: var(--miniatura-linea); stroke-width: 2; }
 .miniatura--recorriendo .espera.linea { stroke: var(--miniatura-linea); stroke-width: 2; }
+/* Y su número, en tinta: el gris de lo descartado llega con su paso (2026-11-29). */
+.miniatura--recorriendo .celda:has(.espera, .actual) text.apagada { fill: var(--tinta); }
 .miniatura--recorriendo .actual.forma { fill: var(--estado-evaluacion-relleno); stroke: var(--estado-evaluacion-borde); stroke-width: 3; }
 .miniatura--recorriendo .actual.linea { stroke: var(--estado-evaluacion-borde); stroke-width: 4; }
