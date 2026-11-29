@@ -119,6 +119,14 @@
     [['apagada', 2], ['apagada', 2], ['eval', 1], ['eval', 3], ['', 0]].forEach(([c, k], i) => { s += T(66, 22 + i * 34, `Bloque ${i + 1}`, 'rot') + bloque(124, 9 + i * 34, i === 2 ? 'eval' : c, k, i === 3 ? 2 : -1); });
     return s + P('M224,90 q34,17 0,34 M234,118 L223,124 L228,112', 'eval', 3);
   };
+  // La clave pasa por H(k) y cae directo en su bloque (2026-11-29).
+  E['externa-hash'] = () => {
+    let s = C(10, 72, 44, 36, '37') + flecha(58, 90, 76, 'eval', 1)
+      + '<rect x="80" y="68" width="64" height="44" rx="8" class="forma eval" data-k="2"/>' + T(112, 92, 'H(k)')
+      + flecha(148, 90, 166, 'eval', 3);
+    [['apagada', 0], ['', 0], ['eval', 3], ['', 0]].forEach(([c, k], i) => { s += T(186, 31 + i * 40, `B${i + 1}`, 'rot') + bloque(204, 18 + i * 40, c === 'apagada' ? '' : c, k, i === 2 ? 1 : -1); });
+    return s;
+  };
   E.indices = () => {
     let s = T(62, 16, 'índice', 'rot') + T(254, 16, 'datos', 'rot');
     ['01', '12', '23'].forEach((t, i) => {

@@ -48,6 +48,7 @@ The user interface is in **Spanish**, the language of the course.
 | Primary, secondary and multilevel indexes | ✅ |
 | Dynamic hashing (buckets) with total and partial expansion and reduction | ✅ |
 | External binary search, halving the range of blocks and then the rows of the one left | ✅ |
+| External hashing: one of the five hash functions gives the block, and inside it the record is found sequentially, by binary search or by a second hash; a full block overflows into the next one | ✅ |
 
 ### Graphs
 

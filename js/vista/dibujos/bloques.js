@@ -258,7 +258,9 @@
       // estructura completa»— y se cerraban de golpe al llegar al umbral, una
       // vez por bloque.
       const totalDeClaves = estado.estructura.claves.filter((clave) => clave !== undefined).length;
-      const bloqueFrontera = totalDeClaves > 0 ? dominio.externa.bloqueDe(forma, totalDeClaves) : null;
+      // Con huecos —la externa por transformación de claves— las claves no
+      // ocupan un prefijo, y no hay frontera.
+      const bloqueFrontera = !config.archivoDisperso && totalDeClaves > 0 ? dominio.externa.bloqueDe(forma, totalDeClaves) : null;
       const clavesDeLaFrontera = ocupadasDelBloque(bloqueFrontera, forma);
       if (clavesDeLaFrontera) renglonesRelevantes.push(clavesDeLaFrontera, clavesDeLaFrontera + 1);
       //

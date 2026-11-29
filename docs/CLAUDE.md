@@ -749,7 +749,7 @@ Primer tema de **Búsquedas externas** con recorrido propio (cubetas, §5.7, no 
 
 **Solo se leen los bloques que tienen claves** (regla escrita el 2026-09-27, al construir binaria externa; el código ya la seguía desde el principio). Con 12 claves en un archivo de `N = 23` hay tres bloques con datos, y B4 y B5 no se leen nunca: una clave mayor que todo el archivo se da por ausente tras leer B3. Y si el último bloque con datos está a medio llenar, **su "último registro" es el último ocupado**, no el último que cabría. Binaria externa sigue las dos reglas (§5.11).
 
-**Lo que no está confirmado y por eso no se construyó**: hashing externo. La forma del archivo de arriba probablemente le sirva igual, pero su recorrido no se le ha preguntado al docente. No implementarlo por iniciativa propia.
+**Hashing externo**: se construyó el 2026-11-29, después de preguntarle al docente (§5.23).
 
 ---
 
@@ -1109,6 +1109,17 @@ Al terminar, los extremos en sentido antihorario desde el más a la izquierda, l
 **Dudas para el docente**: si hay que construir las parejas antípodas, y si QuickHull es el de la pág. 7 o el de la pág. 8.
 
 ---
+
+### 5.23 Búsqueda externa por transformación de claves (2026-11-29)
+
+**Lo que dijo el docente** (preguntado por el usuario): la función hash no tiene que usarse por fuerza para el bloque y para dentro de él; depende de cuántos registros y bloques haya, y uno decide. Por eso el tema tiene **dos niveles**: el bloque lo da **H(k)**, una de las cinco funciones del tema interno con **B** direcciones, y **dentro del bloque** se elige **secuencial** (las claves en orden de llegada), **binaria** (el bloque se mantiene ordenado: al insertar, las mayores bajan un renglón) o **hash** (H′(k), la misma función con **r** direcciones, da el renglón; si está ocupado, el siguiente del bloque, dando la vuelta). Es un **tema aparte** de las otras dos externas (decisión del usuario): unirlos obligaba a rehacer las dos y a prohibir combinaciones —con el bloque por comparación el archivo va ordenado, y el hash de dentro no cabe—.
+
+- **El archivo** es el de §5.8 —`B = √N` bloques de `r`, el último corto—, pero **con huecos** (`modo` dispersa): las claves no ocupan un prefijo, y el dibujo de bloques no marca frontera (`archivoDisperso`).
+- **Bloque lleno: al siguiente** (decisión del usuario), B + 1, B + 2…, dando la vuelta; cada bloque leído es un acceso. Al buscar se sigue al siguiente **mientras el bloque esté lleno o alguna clave haya pasado por él hacia otro**: sin la segunda condición, borrar en un bloque lleno dejaba inalcanzables las que se habían desbordado de él.
+- **Eliminar** busca y saca. En secuencial y binaria las de abajo suben un renglón; con hash, las que siguen a la sacada en el bloque se recolocan desde su H′, como al borrar con prueba lineal.
+- **El panel del cálculo** («Bloque y renglón») desarrolla H(k) con su última línea rotulada «Bloque», y con hash dentro, también H′(k).
+- **La cinta**: las funciones en botones chicos, «Dentro del bloque» antes del tamaño, las posiciones y la base debajo de N y l, la operación del plegamiento en botones y «Conv. de bases» abreviado: en grande, o con la lista desplegable, no cabía a 1280 px.
+- Las cinco funciones y sus parámetros son los del tema hash (`TEMAS.hash.funcionesHash`, `TEMAS.hash.parametros`). La prueba (`pruebas/hash-externa.test.js`) inserta y borra al azar con los tres métodos de dentro y busca cada clave tras cada operación.
 
 ## 6. Visualización
 

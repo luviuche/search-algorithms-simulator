@@ -59,6 +59,7 @@
     'algoritmos/cubetas.js',
     'algoritmos/secuencial-externa.js',
     'algoritmos/binaria-externa.js',
+    'algoritmos/hash-externa.js',
     'algoritmos/huffman.js',
     'algoritmos/indices.js',
     'algoritmos/floyd.js',

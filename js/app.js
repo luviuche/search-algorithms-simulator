@@ -69,6 +69,7 @@
           hijos: [
             { id: 'externa-secuencial', titulo: 'Búsqueda secuencial externa', corto: 'Secuencial', descripcion: 'El archivo se lee bloque por bloque', tema: 'secuencial-externa', disponible: true },
             { id: 'externa-binaria', titulo: 'Búsqueda binaria externa', corto: 'Binaria', descripcion: 'Se parte el archivo por la mitad, bloque por bloque', tema: 'binaria-externa', disponible: true },
+            { id: 'externa-hash', titulo: 'Búsqueda externa por transformación de claves', corto: 'Transformación de claves', descripcion: 'La función hash da el bloque; dentro, secuencial, binaria o hash', tema: 'hash-externa', disponible: true },
             { id: 'indices', titulo: 'Índices primarios, secundarios y multinivel', corto: 'Índices', descripcion: 'La estructura sale de los parámetros del archivo', tema: 'indices', disponible: true },
             { id: 'cubetas', titulo: 'Otras búsquedas dinámicas', corto: 'Dinámicas', descripcion: 'Cubetas con expansión y reducción dinámica de n', tema: 'cubetas', disponible: true }
           ]
@@ -937,7 +938,10 @@
         // La función se lee en el resumen y en la reciente: es lo que
         // distingue dos tablas con el mismo n y l.
         detalleReciente: (estructura) => `${nombreDe(estructura)} · n = ${estructura.n} · l = ${estructura.l}`,
-        nombreArchivo: (estructura) => `${estructura.parametros.funcion}-n${estructura.n}-l${estructura.l}`
+        nombreArchivo: (estructura) => `${estructura.parametros.funcion}-n${estructura.n}-l${estructura.l}`,
+        // La búsqueda externa por transformación de claves usa las mismas
+        // cinco funciones y sus parámetros (ver `temaHashExterno`).
+        funcionesHash: FUNCIONES
       });
     })(),
 
@@ -2820,6 +2824,77 @@
     }
   };
 
+  // **Búsqueda externa por transformación de claves** (2026-11-29, CLAUDE.md
+  // 5.23): el archivo de las otras dos externas, con huecos, y H(k) da el
+  // bloque; dentro se elige secuencial, binaria o hash. Las cinco funciones y
+  // sus parámetros son los del tema interno, y el dibujo, los bloques.
+  TEMAS['hash-externa'] = (() => {
+    const FUNCIONES = TEMAS.hash.funcionesHash;
+    const { DENTRO } = algoritmos.hashExterna;
+    const direccionDe = (clave, n, parametros) => FUNCIONES[parametros.funcion].direccionDe(clave, n, parametros);
+    const operar = (operacion) => ({ estructura, clave, objetivo }) => operacion({
+      claves: estructura.claves, n: estructura.n, clave, objetivo, direccionDe, parametros: estructura.parametros
+    });
+    const base = temaExterno(null);
+    const DENTRO_OPCIONES = [
+      { valor: DENTRO.SECUENCIAL, etiqueta: 'Secuencial', cifra: '→', ayuda: 'Las claves entran en orden de llegada y se recorren una a una.' },
+      { valor: DENTRO.BINARIA, etiqueta: 'Binaria', cifra: '½', ayuda: 'El bloque se mantiene ordenado y se parte por la mitad.' },
+      { valor: DENTRO.HASH, etiqueta: 'Hash', cifra: 'H′', ayuda: 'H′(k), con la misma función y r direcciones, da el renglón.' }
+    ];
+    const nombreDe = (estructura) => FUNCIONES[estructura.parametros.funcion].etiqueta;
+    const dentroDe = (estructura) => DENTRO_OPCIONES.find((o) => o.valor === estructura.parametros.dentro).etiqueta.toLowerCase();
+    return {
+      ...base,
+      modo: dominio.estructura.MODOS.DISPERSA,
+      // Con huecos, el archivo no termina donde termina la última clave: la
+      // frontera de las otras externas no tiene sentido aquí.
+      archivoDisperso: true,
+      tituloCalculo: 'Bloque y renglón',
+      parametros: [
+        // Botones chicos: con «Dentro del bloque» y las posiciones del
+        // truncamiento, en grandes la cinta no cabía en un portátil.
+        {
+          ...TEMAS.hash.parametros[0],
+          botones: 'chicos',
+          opciones: TEMAS.hash.parametros[0].opciones.map((o) => (o.valor === 'bases' ? { ...o, etiqueta: 'Conv. de bases' } : o))
+        },
+        {
+          nombre: 'dentro',
+          etiqueta: 'Dentro del bloque',
+          corta: 'Dentro',
+          primero: true,
+          botones: 'chicos',
+          opciones: DENTRO_OPCIONES,
+          ayuda: 'Cómo se busca el registro dentro del bloque que dio H(k).',
+          enBitacora: (valor) => `dentro del bloque ${DENTRO_OPCIONES.find((o) => o.valor === valor).etiqueta.toLowerCase()}`,
+          validar: (entrada) => (Object.values(DENTRO).includes(entrada)
+            ? { valido: true, valor: entrada }
+            : { valido: false, mensaje: 'Elija cómo se busca dentro del bloque.' })
+        },
+        // La operación del plegamiento, en botones, y las posiciones y la base
+        // debajo de N y l: en un grupo aparte no cabían junto a «Dentro del
+        // bloque» en un portátil.
+        ...TEMAS.hash.parametros.slice(1).map((p) => (p.nombre === 'operacion' ? { ...p, botones: 'chicos' } : { ...p, grupo: 'Tamaño' }))
+      ],
+      insertar: operar(algoritmos.hashExterna.insertar),
+      buscar: operar(algoritmos.hashExterna.buscar),
+      eliminar: operar(algoritmos.hashExterna.eliminar),
+      casillasRelevantes: (paso) => base.casillasRelevantes(paso).concat(paso.colision ? [paso.colision] : []),
+      describirCasilla: (datos) => {
+        const { paso, indice } = datos;
+        if (paso && paso.colision === indice && paso.casilla === indice) return { estado: 'colision' };
+        return base.describirCasilla(datos);
+      },
+      descripcion: 'H(k) da el bloque; dentro, secuencial, binaria o hash',
+      detalleReciente: (estructura) => {
+        const forma = dominio.externa.formaDelArchivo(estructura.n);
+        return `${nombreDe(estructura)} · dentro ${dentroDe(estructura)} · N = ${estructura.n} · ${forma.bloques} bloques de ${forma.registrosPorBloque}`;
+      },
+      nombreArchivo: (estructura) => `externa-${estructura.parametros.funcion}-${estructura.parametros.dentro}-n${estructura.n}`,
+      metricas: base.metricas.concat(METRICA_FACTOR_CARGA)
+    };
+  })();
+
   let elementosDomMenu = {};
 
   function montarPantalla(pantalla) {
@@ -2927,6 +3002,7 @@
     huffman: ['Árbol de una palabra', 'Tabla de códigos'],
     'secuencial-externa': ['Insertar', 'Buscar', 'Eliminar'],
     'binaria-externa': ['Insertar', 'Buscar', 'Eliminar'],
+    'hash-externa': ['funcion', 'dentro'],
     cubetas: ['Insertar', 'Buscar', 'Eliminar', 'Expansión', 'Reducción'],
     hash: ['funcion'],
     indices: ['tipo', 'niveles'],

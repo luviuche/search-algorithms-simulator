@@ -3082,7 +3082,7 @@
       afirmar(arriba && fichas.length > 1 && unRenglon && /^\+\d+ más$/.test(fichas[fichas.length - 1].textContent) && fichas[0].textContent === 'Unión',
         `el nombre arriba, y lo que se hace en un renglón (${fichas.map((f) => f.textContent).join(', ')})`);
       document.querySelector('.migas__nivel').click();
-      afirmar(paginas === 9 && temas.length === 19 && new Set(temas).size === 19, `nueve páginas y los diecinueve temas (${paginas} y ${temas.length})`);
+      afirmar(paginas === 9 && temas.length === 20 && new Set(temas).size === 20, `nueve páginas y los veinte temas (${paginas} y ${temas.length})`);
       afirmar(!temas.some((nombre) => /Euler|isomorfismo|corte/.test(nombre)), 'los temas sin construir no se muestran');
       afirmar(nombres().join(' | ') === 'Búsquedas | Grafos', 'y se vuelve al inicio por donde se vino');
       // Salir de un tema deja en su submódulo, y las migas dicen dónde se está.
