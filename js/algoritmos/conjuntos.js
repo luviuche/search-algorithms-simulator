@@ -21,12 +21,15 @@
     if (!S) return [sinConjunto(grafo, modo, encontrado)];
 
     const vecinos = conjuntos.vecindario(grafo);
+    // En un dirigido, domina a quien le manda un arco (2026-11-29).
+    const sale = conjuntos.salientes(grafo);
+    const dirigido = grafo.tipo === 'dirigido';
     const dentro = new Set(S);
     const ordenados = (cosas) => [...cosas].sort((a, b) => a - b);
     const tabla = S.map((v) => ({
       vertice: v,
       enS: ordenados([...vecinos.get(v)].filter((w) => dentro.has(w))),
-      domina: ordenados([...vecinos.get(v)].filter((w) => !dentro.has(w)))
+      domina: ordenados([...sale.get(v)].filter((w) => !dentro.has(w)))
     }));
     const pasos = [];
     const comun = { modo, conjunto: S, tabla };
@@ -36,7 +39,7 @@
       ...comun, fase: 'inicio', filasIndep: 0, filasDom: 0, dominados: [],
       mensaje: busqueda
         ? `Se busca el ${busqueda.nombre}: se prueban los conjuntos de vértices por tamaño, ${busqueda.mayor ? 'del más grande al más chico' : 'del más chico al más grande'}, y el primero que cumple es S′ = ${llaves(S)}. Ahora se comprueba como en la hoja.`
-        : `S′ = ${llaves(S)}: se comprueba si es independiente —ningún par de S′ es adyacente— y si domina al grafo —todo vértice de fuera tiene un vecino en S′—.`
+        : `S′ = ${llaves(S)}: se comprueba si es independiente y si domina al grafo${dirigido ? ', siguiendo los arcos que salen de S′' : ''}.`
     }));
 
     // Independencia: los vecinos de cada uno dentro de S′.
@@ -47,7 +50,7 @@
         tituloCalculo: 'Independencia',
         mensaje: fila.enS.length === 0
           ? `${fila.vertice} no es adyacente a ningún otro vértice de S′.`
-          : `${fila.vertice} es adyacente a ${lista(fila.enS)}, que ${fila.enS.length === 1 ? 'está' : 'están'} en S′: ${fila.enS.map((w) => `${fila.vertice} ~ ${w}`).join(', ')}.`
+          : `${fila.vertice} es adyacente a ${lista(fila.enS)}, que ${fila.enS.length === 1 ? 'está' : 'están'} en S′: ${fila.enS.map((w) => `${fila.vertice} ~ ${w}`).join(', ')}${dirigido ? ' (en un sentido o en el otro)' : ''}.`
       }));
     });
 
@@ -61,8 +64,8 @@
         calculo: [{ etiqueta: `${fila.vertice} –`, expresion: llaves(fila.domina), resultado: `${dominados.size} de ${grafo.vertices.length - S.length}`, activa: true }],
         tituloCalculo: 'Dominación',
         mensaje: fila.domina.length === 0
-          ? `${fila.vertice} – {}: no tiene vecinos fuera de S′, no domina a nadie.`
-          : `${fila.vertice} – ${llaves(fila.domina)}: domina a ${lista(fila.domina)}${ya.length ? ` (${lista(ya)} ya ${ya.length === 1 ? 'estaba dominado' : 'estaban dominados'})` : ''}.`
+          ? `${fila.vertice} – {}: ${dirigido ? 'no sale ningún arco de él hacia fuera de S′' : 'no tiene vecinos fuera de S′'}, no domina a nadie.`
+          : `${fila.vertice} – ${llaves(fila.domina)}: ${dirigido ? `${fila.domina.length === 1 ? 'su arco llega' : 'sus arcos llegan'} a ${lista(fila.domina)}, así que ${fila.domina.length === 1 ? 'lo' : 'los'} domina` : `domina a ${lista(fila.domina)}`}${ya.length ? ` (${lista(ya)} ya ${ya.length === 1 ? 'estaba dominado' : 'estaban dominados'})` : ''}.`
       }));
     });
 
@@ -76,6 +79,10 @@
     const S = comun.conjunto;
     const c = conjuntos.clasificar(grafo, S);
     const k = S.length;
+    const dirigido = grafo.tipo === 'dirigido';
+    const tieneVecino = (cuantos) => (dirigido
+      ? (cuantos === 1 ? 'no recibe arco desde S′' : 'no reciben arco desde S′')
+      : (cuantos === 1 ? 'no tiene vecino en S′' : 'no tienen vecino en S′'));
     const propiedades = [
       {
         nombre: 'Dominante', valor: c.domina,
@@ -87,7 +94,7 @@
       },
       {
         nombre: 'Maximal', valor: c.independiente ? c.maximal : null,
-        detalle: !c.independiente ? 'no es independiente' : c.maximal ? 'no le cabe ningún vértice más' : `le cabe el ${c.sinDominar[0]}`
+        detalle: !c.independiente ? 'no es independiente' : c.maximal ? 'no le cabe ningún vértice más' : `le cabe el ${c.cabe}`
       },
       {
         nombre: 'Minimal', valor: c.domina ? c.minimal : null,
@@ -99,7 +106,7 @@
       },
       {
         nombre: 'Total', valor: c.domina ? c.total : null,
-        detalle: !c.domina ? 'no es dominante' : c.total ? 'todo vértice tiene vecino en S′' : `${lista(c.sinVecino)} no ${c.sinVecino.length === 1 ? 'tiene' : 'tienen'} vecino en S′`
+        detalle: !c.domina ? 'no es dominante' : c.total ? 'todo vértice tiene vecino en S′' : `${lista(c.sinVecino)} ${tieneVecino(c.sinVecino.length)}`
       },
       {
         nombre: 'Conexo', valor: c.domina ? c.conexo : null,
@@ -133,14 +140,16 @@
       tituloCalculo: 'Conclusión',
       mensaje: busqueda
         ? `${busqueda.simbolo} = ${k}: S′ = ${llaves(S)} es un ${busqueda.nombre}, y ${optimos[0].detalle}.`
-        : `S′ = ${llaves(S)} ${nombreDe(c)}. |S′| = ${k}; γ(G) = ${optimos[0].valor} y β(G) = ${optimos[1].valor}${comparar(c, k, optimos)}.`
+        : `S′ = ${llaves(S)} ${nombreDe(c, dirigido)}. |S′| = ${k}; γ(G) = ${optimos[0].valor} y β(G) = ${optimos[1].valor}${comparar(c, k, optimos)}.`
     });
   }
 
   // Lo que es, dicho como lo dice la hoja.
-  function nombreDe(c) {
+  function nombreDe(c, dirigido) {
     if (c.domina && c.independiente) return 'es un conjunto dominante independiente';
     if (c.domina) return 'es un conjunto dominante, pero no independiente';
+    // En un dirigido, un independiente puede ser maximal sin dominar.
+    if (c.independiente && dirigido && c.maximal) return `es independiente maximal, pero no domina: ${lista(c.sinDominar)} solo ${c.sinDominar.length === 1 ? 'manda' : 'mandan'} arcos hacia S′`;
     if (c.independiente) return 'es independiente, pero no domina: no es maximal';
     return 'no es independiente ni dominante';
   }
@@ -157,8 +166,11 @@
   function sinConjunto(grafo, modo, encontrado) {
     const b = BUSQUEDAS[modo];
     const porque = modo === MODOS.DOMINANTE_TOTAL
-      ? 'un vértice aislado no tiene ningún vecino que lo domine'
-      : 'el grafo no es conexo, y un dominante conexo tendría que alcanzar a todos sin salir de S′';
+      ? (grafo.tipo === 'dirigido' ? 'a algún vértice no le llega ningún arco, y nadie puede dominarlo' : 'un vértice aislado no tiene ningún vecino que lo domine')
+      // En un dirigido puede no haber dominante independiente (2026-11-29).
+      : modo === MODOS.DOMINANTE_INDEPENDIENTE
+        ? 'ningún conjunto sin arcos entre sus vértices manda un arco a todos los demás'
+        : 'el grafo no es conexo, y un dominante conexo tendría que alcanzar a todos sin salir de S′';
     return crearPaso(TIPOS_PASO.CONSTRUIDO, {
       modo, conjunto: [], tabla: [], fase: 'final', filasIndep: 0, filasDom: 0, dominados: [],
       propiedades: [], optimos: [],

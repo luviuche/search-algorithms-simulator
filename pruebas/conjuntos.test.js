@@ -111,3 +111,28 @@ test('leer S′: vértices del grafo, sin repetir, con llaves o sin ellas', () =
   assert.match(conjuntos.leerConjunto('1 9', SIETE).mensaje, /«9» no es un vértice del grafo/);
   assert.match(conjuntos.leerConjunto('1 1', SIETE).mensaje, /el 1 está dos veces/);
 });
+
+// **Dirigidos** (2026-11-29, como en los libros): domina quien manda un arco,
+// independiente es sin arcos entre ellos en ningún sentido, y maximal ya no
+// es lo mismo que dominar.
+test('dirigido: dominar es mandar un arco, y un independiente puede ser maximal sin dominar', () => {
+  const { clasificar, buscar, BUSQUEDAS } = CC2.dominio.conjuntos;
+  const g = CC2.dominio.grafo.leerGrafo('1 2\n2 3\n3 1\n1 4', 'dirigido').grafo;
+  const c = clasificar(g, [2, 4]);
+  assert.equal(c.independiente, true);
+  assert.equal(c.domina, false, 'al 1 no le llega ningún arco desde {2, 4}');
+  assert.deepEqual(c.sinDominar, [1]);
+  assert.equal(c.maximal, true, 'pero no le cabe: 1 manda arcos a 2 y a 4');
+  const tam = (modo) => { const r = buscar(g, modo); return r.conjunto ? r.conjunto.length : null; };
+  assert.equal(tam('dominante-minimo'), 2);
+  assert.equal(tam('dominante-total'), 3);
+  assert.equal(tam('dominante-minimal'), 3);
+  assert.equal(tam('dominante-independiente'), null, 'en un dirigido puede no haberlo');
+  // El mismo grafo sin direcciones: {1} domina a todos.
+  const nd = CC2.dominio.grafo.leerGrafo('1 2\n2 3\n3 1\n1 4', 'no-dirigido').grafo;
+  assert.equal(buscar(nd, 'dominante-minimo').conjunto.join(), '1');
+  void BUSQUEDAS;
+  const pasos = CC2.algoritmos.conjuntos.recorrer(g, { modo: 'comprobar', conjunto: [2, 4] });
+  assert.match(pasos[3].mensaje, /2 – \{3\}: su arco llega a 3, así que lo domina/);
+  assert.match(pasos[pasos.length - 1].mensaje, /independiente maximal, pero no domina: 1 solo manda arcos hacia S′/);
+});

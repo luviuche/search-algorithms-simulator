@@ -1975,10 +1975,12 @@
     // usuario, 2026-10-28). Grafo no dirigido, hasta 12 vértices.
     conjuntos: (() => {
       const { MODOS, BUSQUEDAS, VERTICES_MAXIMOS } = dominio.conjuntos;
-      const leer = (texto) => dominio.grafo.leerGrafo(texto, dominio.grafo.TIPOS.NO_DIRIGIDO, { verticesMaximos: VERTICES_MAXIMOS });
+      // **Dirigido o no, y con pesos** (pedido del docente, 2026-11-29). Sin
+      // tipo —los guardados antes— es no dirigido.
+      const leer = (texto, tipo) => dominio.grafo.leerGrafo(texto, tipo || dominio.grafo.TIPOS.NO_DIRIGIDO, { verticesMaximos: VERTICES_MAXIMOS });
       const grafoDe = (estructura) => {
         const p = estructura && estructura.parametros;
-        return p && p.aristas ? leer(p.aristas).grafo : null;
+        return p && p.aristas ? leer(p.aristas, p.tipo).grafo : null;
       };
       const conjuntoDe = (estructura, grafo) => dominio.conjuntos.leerConjunto(estructura.parametros.conjunto, grafo).conjunto;
       const NOMBRES = {
@@ -2015,7 +2017,8 @@
         mensajeCreacion: (estructura) => {
           const grafo = grafoDe(estructura);
           const modo = estructura.parametros.modo;
-          return `Grafo creado: ${grafo.vertices.length} vértices, ${grafo.aristas.length} aristas. `
+          return `${grafo.tipo === dominio.grafo.TIPOS.DIRIGIDO ? 'Grafo dirigido' : 'Grafo'} creado: ${grafo.vertices.length} vértices, ${grafo.aristas.length} aristas`
+            + `${grafo.conPesos ? ', con pesos: no cambian los conjuntos' : ''}. `
             + (modo === MODOS.COMPROBAR ? `Se comprueba S′ = {${conjuntoDe(estructura, grafo).join(', ')}}.` : `Se busca el ${BUSQUEDAS[modo].nombre}.`);
         },
         detalleReciente: (estructura) => `${grafoDe(estructura).vertices.length} vértices · ${NOMBRES[estructura.parametros.modo]}`,
@@ -2031,7 +2034,7 @@
           'calculo', 'tituloCalculo'],
         nombreArchivo: (estructura) => `conjuntos-${estructura.parametros.modo}-${grafoDe(estructura).vertices.length}v`,
         vistaPrevia: (datos) => {
-          const lectura = leer(datos.get('aristas'));
+          const lectura = leer(datos.get('aristas'), datos.get('tipo'));
           return lectura.valido ? lectura.grafo : null;
         },
         parametros: [
@@ -2041,7 +2044,11 @@
             botones: 'chicos',
             opciones: Object.values(MODOS).map((valor) => ({
               valor,
-              corta: valor === MODOS.DOMINANTE_MINIMAL ? 'Dominante minimal' : `${NOMBRES[valor][0].toUpperCase()}${NOMBRES[valor].slice(1)}`,
+              // Abreviado desde que se elige el tipo (2026-11-29): con «Dominante»
+              // entero la cinta no cabía en un portátil. El símbolo y el nombre
+              // completo, al pasar el mouse, siguen.
+              corta: (valor === MODOS.DOMINANTE_MINIMAL ? 'Dominante minimal' : `${NOMBRES[valor][0].toUpperCase()}${NOMBRES[valor].slice(1)}`)
+                .replace(/^Dominante/, 'Dom.').replace(/^Independiente/, 'Indep.'),
               cifra: valor === MODOS.COMPROBAR ? undefined : BUSQUEDAS[valor].simbolo.replace('(G)', ''),
               icono: 'comprobar',
               etiqueta: valor === MODOS.COMPROBAR ? 'Comprobar un conjunto S′'
@@ -2052,13 +2059,19 @@
               ? { valido: true, valor: entrada }
               : { valido: false, mensaje: 'Elija qué hacer.' })
           },
+          // Entra en no dirigido, como en las hojas del docente.
+          {
+            ...PARAMETRO_TIPO_DE_GRAFO,
+            opciones: PARAMETRO_TIPO_DE_GRAFO.opciones.slice().reverse(),
+            ayuda: 'En un dirigido, un vértice domina a los que les manda un arco; independiente sigue siendo sin arcos entre ellos.'
+          },
           {
             ...PARAMETRO_ARISTAS,
             renglones: 6,
-            grafo: { esquemas: ['n:1'], maximo: VERTICES_MAXIMOS, dirigido: false },
-            ayuda: `Una por renglón: sus dos vértices. Un vértice solo en su renglón queda aislado. Hasta ${VERTICES_MAXIMOS} vértices, numerados.`,
-            validar: (entrada) => {
-              const lectura = leer(entrada);
+            grafo: { esquemas: ['n:1'], maximo: VERTICES_MAXIMOS, pesos: true },
+            ayuda: `Una por renglón: sus dos vértices y, si tiene, su peso. Un vértice solo en su renglón queda aislado. Hasta ${VERTICES_MAXIMOS} vértices, numerados.`,
+            validar: (entrada, { parametros }) => {
+              const lectura = leer(entrada, parametros.tipo);
               return lectura.valido
                 ? { valido: true, valor: dominio.grafo.comoTexto(lectura.grafo) }
                 : { valido: false, mensaje: lectura.mensaje };
@@ -2074,7 +2087,7 @@
             // Va después de las aristas: se valida contra el grafo.
             validar: (entrada, { parametros }) => {
               if (parametros.modo !== MODOS.COMPROBAR) return { valido: true, valor: '' };
-              const lectura = leer(parametros.aristas);
+              const lectura = leer(parametros.aristas, parametros.tipo);
               if (!lectura.valido) return { valido: true, valor: '' };
               const s = dominio.conjuntos.leerConjunto(entrada, lectura.grafo);
               return s.valido ? { valido: true, valor: s.conjunto.join(' ') } : { valido: false, mensaje: s.mensaje };

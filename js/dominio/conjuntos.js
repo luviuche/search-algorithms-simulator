@@ -14,6 +14,14 @@
   // «Maximal» y «dominante» se comprueban igual: un independiente es maximal
   // justo cuando además domina. Por eso el tema es uno solo (decisión del
   // usuario, 2026-10-28).
+  //
+  // **En un dirigido** (2026-11-29, pedido del docente: existe en los libros
+  // —Haynes, Hedetniemi y Slater; Chartrand—): independiente sigue siendo sin
+  // arcos entre sus vértices, en ningún sentido; **domina quien manda un
+  // arco**: todo vértice de fuera recibe uno desde S′, y en el total, todo
+  // vértice. El conexo se mira sin las direcciones. Y aquí maximal ya no es
+  // dominar: un vértice que solo manda arcos hacia S′ no cabe en S′, pero
+  // tampoco queda dominado.
 
   const MODOS = Object.freeze({
     COMPROBAR: 'comprobar',
@@ -28,6 +36,14 @@
   // Los ejemplos del docente llegan a 12 vértices; probar todos los
   // subconjuntos son 4096, nada.
   const VERTICES_MAXIMOS = 12;
+
+  // A quién manda un arco cada vértice: en un no dirigido, sus vecinos.
+  function salientes(grafo) {
+    if (grafo.tipo !== 'dirigido') return vecindario(grafo);
+    const sale = new Map(grafo.vertices.map((v) => [v, new Set()]));
+    for (const { origen, destino } of grafo.aristas) sale.get(origen).add(destino);
+    return sale;
+  }
 
   function vecindario(grafo) {
     const vecinos = new Map(grafo.vertices.map((v) => [v, new Set()]));
@@ -45,14 +61,16 @@
     return pares;
   }
 
-  // Los vértices de fuera de S′ sin ningún vecino en S′.
-  function sinDominar(grafo, vecinos, S) {
+  // Los vértices de fuera de S′ a los que no llega nada desde S′. Con
+  // `vecinos` —sin direcciones—, los que no tocan a S′: los que le caben.
+  function sinDominar(grafo, sale, S) {
     const dentro = new Set(S);
-    return grafo.vertices.filter((v) => !dentro.has(v) && !S.some((s) => vecinos.get(s).has(v)));
+    return grafo.vertices.filter((v) => !dentro.has(v) && !S.some((s) => sale.get(s).has(v)));
   }
 
-  // Los vértices de S′ sin ningún vecino en S′ (lo que le falta para total).
-  const sinVecinoDentro = (vecinos, S) => S.filter((s) => !S.some((t) => vecinos.get(s).has(t)));
+  // Los vértices de S′ a los que no llega nada desde S′ (lo que le falta para
+  // total).
+  const sinVecinoDentro = (sale, S) => S.filter((s) => !S.some((t) => sale.get(t).has(s)));
 
   function esConexo(vecinos, S) {
     if (S.length === 0) return false;
@@ -76,16 +94,19 @@
   // Todo lo que el tema dice de un conjunto.
   function clasificar(grafo, S) {
     const vecinos = vecindario(grafo);
+    const sale = salientes(grafo);
     const adyacentes = paresAdyacentes(vecinos, S);
-    const fuera = sinDominar(grafo, vecinos, S);
+    const fuera = sinDominar(grafo, sale, S);
     const independiente = adyacentes.length === 0;
     const domina = fuera.length === 0;
-    const sinEl = domina ? quienQuedaSinEl(grafo, vecinos, S) : [];
-    const sinVecino = sinVecinoDentro(vecinos, S);
+    const sinEl = domina ? quienQuedaSinEl(grafo, sale, S) : [];
+    const sinVecino = sinVecinoDentro(sale, S);
+    // Le cabe un vértice que no toca a S′ en ningún sentido.
+    const caben = sinDominar(grafo, vecinos, S);
     return {
       independiente, adyacentes,
       domina, sinDominar: fuera,
-      maximal: independiente && domina,
+      maximal: independiente && caben.length === 0, cabe: caben[0] ?? null,
       minimal: domina && sinEl.every((x) => x.queda !== null), sinEl,
       total: domina && sinVecino.length === 0, sinVecino,
       conexo: domina && esConexo(vecinos, S)
@@ -153,6 +174,6 @@
   window.CC2 = window.CC2 || {};
   window.CC2.dominio = window.CC2.dominio || {};
   window.CC2.dominio.conjuntos = {
-    MODOS, VERTICES_MAXIMOS, BUSQUEDAS, vecindario, clasificar, buscar, leerConjunto, coeficiente
+    MODOS, VERTICES_MAXIMOS, BUSQUEDAS, vecindario, salientes, clasificar, buscar, leerConjunto, coeficiente
   };
 })();
