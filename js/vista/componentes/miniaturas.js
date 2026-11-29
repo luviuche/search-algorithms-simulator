@@ -44,6 +44,12 @@
   };
   const abajo = (x, y1, y2, c = '', k) => P(`M${x},${y1}V${y2}M${x - 6},${y2 - 8}L${x},${y2}L${x + 6},${y2 - 8}`, c, k);
 
+  // **La hallada dentro de un bloque, por dentro** (2026-11-29, visto por el
+  // usuario): con su propio borde, el verde partía el contorno naranja del
+  // bloque. Se marca con un recuadro verde dentro de su casilla, encima del
+  // bloque y sin tocar su borde; mientras el recorrido no llega, no se ve.
+  const hallada = (x, y, w, h, k) => `<g class="celda"><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" class="forma hall interior"${paso(k)}/></g>`;
+
   // Las casillas van pegadas, como en la pantalla de trabajo (2026-11-25).
   const centro = (i, cuantas, w) => 160 - (cuantas * w) / 2 + i * w + w / 2;
   const arreglo = (claves, y, w, h, clases = {}, x0) => claves.map((t, i) => {
@@ -77,7 +83,8 @@
     let s = '<path d="M20,40a46,15 0 0 1 92,0v100a46,15 0 0 1 -92,0z" class="forma"/><path d="M20,40a46,15 0 0 0 92,0M20,74a46,15 0 0 0 92,0M20,107a46,15 0 0 0 92,0" class="linea"/>';
     s += flecha(122, 90, 160, 'eval', 1);
     [[0, 'apagada'], [1, 'eval'], [2, '']].forEach(([i, c]) => {
-      for (let j = 0; j < 4; j++) s += C(181 + j * 29, 30 + i * 49, 29, 34, '', j === 2 && i === 1 ? 'hall' : c, i + 1);
+      for (let j = 0; j < 4; j++) s += C(181 + j * 29, 30 + i * 49, 29, 34, '', c, i + 1);
+      if (i === 1) s += hallada(181 + 2 * 29, 30 + i * 49, 29, 34, i + 1);
     });
     return s + T(177 + 62, 16, 'bloques', 'rot');
   };
@@ -128,7 +135,8 @@
     + T(62, 86, '2/4', 'rot') + T(145, 148, '1/4', 'rot') + T(300, 148, '1/4', 'rot');
   // La hallada aparece con su bloque, en el mismo paso: con un paso propio,
   // mientras el bloque iba en naranja ella quedaba en blanco, como un hueco.
-  const bloque = (x, y, cl, k, marcada) => [0, 1, 2, 3].map((j) => C(x + j * 21, y, 21, 26, '', j === marcada ? 'hall' : cl, k)).join('');
+  const bloque = (x, y, cl, k, marcada) => [0, 1, 2, 3].map((j) => C(x + j * 21, y, 21, 26, '', cl, k)).join('')
+    + (marcada >= 0 ? hallada(x + marcada * 21, y, 21, 26, k) : '');
   E['externa-secuencial'] = () => {
     let s = '';
     [['apagada', 1], ['apagada', 2], ['eval', 3], ['', 0]].forEach(([c, k], i) => { s += T(66, 31 + i * 40, `Bloque ${i + 1}`, 'rot') + bloque(124, 18 + i * 40, c, k, i === 2 ? 1 : -1); });
@@ -152,7 +160,8 @@
     ['01', '12', '23'].forEach((t, i) => {
       s += C(30, 58 + i * 24, 64, 24, t, i === 1 ? 'eval' : '', i === 1 ? 1 : 0);
       s += P(`M94,${70 + i * 24} C150,${70 + i * 24} 150,${47 + i * 52} 204,${47 + i * 52}`, i === 1 ? 'eval' : '', i === 1 ? 2 : 0);
-      for (let j = 0; j < 4; j++) s += C(208 + j * 22, 30 + i * 52, 22, 34, '', i === 1 ? (j === 2 ? 'hall' : 'eval') : '', i === 1 ? 3 : 0);
+      for (let j = 0; j < 4; j++) s += C(208 + j * 22, 30 + i * 52, 22, 34, '', i === 1 ? 'eval' : '', i === 1 ? 3 : 0);
+      if (i === 1) s += hallada(208 + 2 * 22, 30 + i * 52, 22, 34, 3);
     });
     return s;
   };
