@@ -18,7 +18,9 @@
 
     // Un grafo en posiciones dadas. `aristas`: [{ extremos, clase }], en el
     // orden en que se pintan; `claseVertice(v)`: su estado o ''.
-    function crear({ titulo, lugares, vertices, aristas, claseVertice = () => '', radio = 20, clase = '' }) {
+    // `dirigido` dibuja la punta al final de cada arista; `pesoDe(extremos)`,
+    // su peso junto a ella (2026-11-29, operaciones sobre un grafo).
+    function crear({ titulo, lugares, vertices, aristas, claseVertice = () => '', radio = 20, clase = '', dirigido = false, pesoDe = null }) {
       const { mapa, centro } = lugares;
       const ancho = lugares.ancho;
       const alto = lugares.alto + SOBRE;
@@ -29,14 +31,58 @@
       });
       svg('text', { x: 4, y: 16, class: 'grafo__titulo' }, dibujo).textContent = titulo;
       const puntos = vertices.map(en);
+      if (dirigido) {
+        const defs = svg('defs', {}, dibujo);
+        for (const estado of ['normal', 'evaluacion', 'descartada', 'rango']) {
+          const marcador = svg('marker', {
+            id: `libre-punta-${estado}`, viewBox: '0 0 10 10', refX: 10, refY: 5,
+            markerWidth: 12, markerHeight: 12, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse'
+          }, defs);
+          svg('path', { d: 'M0,0 L10,5 L0,10 z', class: `grafo__punta grafo__punta--${estado}` }, marcador);
+        }
+      }
       const lineas = svg('g', { class: 'grafo__aristas' }, dibujo);
+      const rotulos = svg('g', { class: 'grafo__pesos' }, dibujo);
       const picos = [];
+      // Desde el borde del vértice, no desde su centro: la punta tiene que
+      // verse.
+      const hacia = (desde, punto, separacion) => {
+        const l = Math.hypot(punto.x - desde.x, punto.y - desde.y) || 1;
+        return { x: desde.x + ((punto.x - desde.x) / l) * separacion, y: desde.y + ((punto.y - desde.y) / l) * separacion };
+      };
       for (const { extremos: [u, v], clase: deArista } of aristas) {
         const a = puntos[vertices.indexOf(u)];
         const b = puntos[vertices.indexOf(v)];
-        const { d, pico } = trazoEntre(a, b, puntos, { x: centro.x, y: centro.y + SOBRE }, radio + 1);
+        const medio = { x: centro.x, y: centro.y + SOBRE };
+        let { d, pico } = trazoEntre(a, b, puntos, medio, radio + 1);
+        // Dos arcos opuestos, 1→2 y 2→1, irían encimados: se curvan.
+        const opuesto = dirigido && aristas.some((x) => x.extremos[0] === v && x.extremos[1] === u);
+        if (opuesto && !pico) {
+          const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+          pico = { x: mx + (-(b.y - a.y) / l) * 14, y: my + ((b.x - a.x) / l) * 14 };
+        }
         if (pico) picos.push(pico);
-        svg('path', { d, class: 'grafo__arista' + (deArista ? ` grafo__arista--${deArista}` : ''), 'data-arista': `${u}–${v}` }, lineas);
+        if (dirigido) {
+          const control = pico ? { x: 2 * pico.x - (a.x + b.x) / 2, y: 2 * pico.y - (a.y + b.y) / 2 } : null;
+          const p1 = hacia(a, control || b, radio);
+          const p2 = hacia(b, control || a, radio + 1);
+          d = control ? `M${p1.x},${p1.y} Q${control.x},${control.y} ${p2.x},${p2.y}` : `M${p1.x},${p1.y} L${p2.x},${p2.y}`;
+        }
+        svg('path', {
+          d, class: 'grafo__arista' + (deArista ? ` grafo__arista--${deArista}` : ''), 'data-arista': `${u}–${v}`,
+          'marker-end': dirigido ? `url(#libre-punta-${['evaluacion', 'descartada', 'rango'].includes(deArista) ? deArista : 'normal'})` : ''
+        }, lineas);
+        const peso = pesoDe ? pesoDe([u, v]) : undefined;
+        if (peso !== undefined && peso !== null) {
+          const donde = pico || { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+          const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          svg('text', {
+            x: donde.x - ((b.y - a.y) / l) * 11, y: donde.y + ((b.x - a.x) / l) * 11,
+            class: 'grafo__peso' + (deArista ? ` grafo__peso--${deArista}` : ''), 'text-anchor': 'middle', 'dominant-baseline': 'central'
+          }, rotulos).textContent = peso;
+        }
       }
       abarcarCurvas(dibujo, ancho, alto, picos);
       const nodos = svg('g', { class: 'grafo__vertices' }, dibujo);
@@ -242,16 +288,21 @@
     }
 
     function crearUno(titulo, grafo, marcas, lugares) {
+      const dirigido = Boolean(grafo.dirigido);
       const estadoDe = (extremos) => {
-        const marca = marcas.aristas.find((m) => mismos(m, extremos));
+        const marca = marcas.aristas.find((m) => mismos(m, extremos, dirigido));
         return marca ? marca[2] : '';
       };
+      const pesoDe = grafo.pesos ? (extremos) => grafo.pesos[dominio.operaciones.claveDeArista(extremos, dirigido)] : null;
       const aristas = grafo.aristas.map((extremos) => ({ extremos, clase: estadoDe(extremos) }));
       // Las que ya no están pero el paso nombra: la que se acaba de borrar.
       const idas = marcas.aristas.filter((m) => m[2] === 'descartada'
-        && !grafo.aristas.some((a) => mismos(a, m)) && grafo.vertices.includes(m[0]) && grafo.vertices.includes(m[1]))
+        && !grafo.aristas.some((a) => mismos(a, m, dirigido)) && grafo.vertices.includes(m[0]) && grafo.vertices.includes(m[1]))
         .map(([u, v, clase]) => ({ extremos: [u, v], clase }));
-      return crear({ titulo, lugares, vertices: grafo.vertices, aristas: idas.concat(aristas), claseVertice: (v) => marcas.vertices[v] || '' });
+      return crear({
+        titulo, lugares, vertices: grafo.vertices, aristas: idas.concat(aristas), claseVertice: (v) => marcas.vertices[v] || '',
+        dirigido, pesoDe
+      });
     }
 
     function llenarTransformacion(caja, grafo, paso) {

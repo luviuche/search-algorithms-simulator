@@ -1815,9 +1815,12 @@
       const modelo = dominio.transformaciones;
       const { TRANSFORMACIONES: T, VERTICES_MAXIMOS } = modelo;
       const { NOMBRES } = algoritmos.transformaciones;
+      // **Dirigido o no, y con pesos** (pedido del docente, 2026-11-29). Sin
+      // tipo —los guardados antes— es no dirigido.
+      const leer = (texto, tipo) => modelo.leer(texto, { dirigido: tipo === dominio.grafo.TIPOS.DIRIGIDO });
       const grafoDe = (estructura) => {
         const p = estructura && estructura.parametros;
-        return p && p.aristas ? modelo.leer(p.aristas).grafo : null;
+        return p && p.aristas ? leer(p.aristas, p.tipo).grafo : null;
       };
       const con = (...operaciones) => ({ parametro: 'operacion', valor: operaciones });
       const datosDe = (estructura) => {
@@ -1832,10 +1835,10 @@
         }
       };
       // Un dato se valida contra el grafo, que va antes en el formulario.
-      const contraElGrafo = (leer) => (entrada, { parametros }) => {
-        const lectura = modelo.leer(parametros.aristas);
+      const contraElGrafo = (leerDato) => (entrada, { parametros }) => {
+        const lectura = leer(parametros.aristas, parametros.tipo);
         if (!lectura.valido) return { valido: true, valor: '' };
-        const dato = leer(entrada, lectura.grafo, parametros.operacion);
+        const dato = leerDato(entrada, lectura.grafo, parametros.operacion);
         if (!dato.valido) return dato;
         return { valido: true, valor: dato.vertice || (dato.par || dato.vecinos).join(' ') };
       };
@@ -1843,7 +1846,7 @@
         descripcion: 'Insertar y borrar vértices y aristas, fusionar vértices, contraer aristas y complemento',
         orientacion: 'grafo',
         transformaciones: true,
-        leerGrafo: modelo.leer,
+        leerGrafo: (texto, p = {}) => leer(texto, p.tipo),
         calculo: true,
         calculoPrescindible: true,
         tituloCalculo: 'Operación',
@@ -1862,7 +1865,7 @@
         mensajeCreacion: (estructura) => {
           const grafo = grafoDe(estructura);
           const { operacion } = estructura.parametros;
-          return `${NOMBRES[operacion]}: G con ${grafo.vertices.length} vértices y ${grafo.aristas.length} aristas.`;
+          return `${NOMBRES[operacion]}: G${grafo.dirigido ? ' dirigido' : ''} con ${grafo.vertices.length} vértices y ${grafo.aristas.length} aristas${grafo.pesos ? ', con pesos' : ''}.`;
         },
         detalleReciente: (estructura) => {
           const { operacion } = estructura.parametros;
@@ -1877,7 +1880,7 @@
           'calculo', 'tituloCalculo'],
         nombreArchivo: (estructura) => `${estructura.parametros.operacion}-${grafoDe(estructura).vertices.length}v`,
         vistaPrevia: (datos) => {
-          const lectura = modelo.leer(datos.get('aristas'));
+          const lectura = leer(datos.get('aristas'), datos.get('tipo'));
           return lectura.valido ? lectura.grafo : null;
         },
         parametros: [
@@ -1887,11 +1890,19 @@
             botones: 'chicos',
             opciones: Object.values(T).map((valor) => ({
               valor, etiqueta: NOMBRES[valor], icono: valor,
-              corta: valor === T.CONTRAER_ARISTA ? 'Contraer arista' : undefined
+              // «Fusionar» a secas desde que se elige el tipo (2026-11-29): la
+              // cinta no cabía a 1280 px; el nombre entero, al pasar el mouse.
+              corta: valor === T.CONTRAER_ARISTA ? 'Contraer arista' : valor === T.FUSIONAR_VERTICES ? 'Fusionar' : undefined
             })),
             validar: (entrada) => (Object.values(T).includes(entrada)
               ? { valido: true, valor: entrada }
               : { valido: false, mensaje: 'Elija la operación.' })
+          },
+          // Entra en no dirigido.
+          {
+            ...PARAMETRO_TIPO_DE_GRAFO,
+            opciones: PARAMETRO_TIPO_DE_GRAFO.opciones.slice().reverse(),
+            ayuda: 'En un dirigido, «1 2» y «2 1» son dos arcos, al fusionar cada uno conserva su sentido y el complemento son los pares ordenados que faltan.'
           },
           {
             nombre: 'aristas',
@@ -1899,10 +1910,10 @@
             tipo: 'texto-largo',
             renglones: 6,
             marcador: '1 2\n2 3\n3 4',
-            grafo: { esquemas: ['n:1', 'n:0', 'A', 'a', 'n:*'], maximo: VERTICES_MAXIMOS, dirigido: false },
-            ayuda: `Una por renglón, sus dos vértices: números o letras. Un vértice solo en su renglón queda aislado. Hasta ${VERTICES_MAXIMOS} vértices.`,
-            validar: (entrada) => {
-              const lectura = modelo.leer(entrada);
+            grafo: { esquemas: ['n:1', 'n:0', 'A', 'a', 'n:*'], maximo: VERTICES_MAXIMOS, pesos: true },
+            ayuda: `Una por renglón, sus dos vértices —números o letras— y, si tiene, su peso. Un vértice solo en su renglón queda aislado. Hasta ${VERTICES_MAXIMOS} vértices.`,
+            validar: (entrada, { parametros }) => {
+              const lectura = leer(entrada, parametros.tipo);
               return lectura.valido
                 ? { valido: true, valor: dominio.operaciones.comoTexto(lectura.grafo) }
                 : { valido: false, mensaje: lectura.mensaje };
@@ -1920,10 +1931,12 @@
           {
             nombre: 'vecinos',
             etiqueta: 'Se une con',
+            // Corto desde que se elige el tipo: la cinta no cabía en un portátil.
+            corta: 'Vecinos',
             grupo: 'Datos de la operación',
             soloCon: con(T.INSERTAR_VERTICE),
             marcador: '1 3',
-            ayuda: 'Vértices de G, separados por espacios. Vacío, queda aislado.',
+            ayuda: 'Vértices de G, separados por espacios. Vacío, queda aislado. En un dirigido, «3» es el arco hacia 3 y «<3» el que llega desde 3; con pesos, «3:5» le da peso 5.',
             validar: contraElGrafo(modelo.leerVecinos)
           },
           {
@@ -1932,7 +1945,7 @@
             grupo: 'Datos de la operación',
             soloCon: con(T.INSERTAR_ARISTA, T.BORRAR_ARISTA, T.CONTRAER_ARISTA),
             marcador: '1 2',
-            ayuda: 'Sus dos vértices.',
+            ayuda: 'Sus dos vértices; en un dirigido, de dónde a dónde. Al insertar con pesos, el tercero es su peso: «1 2 5».',
             validar: contraElGrafo(modelo.leerPar)
           },
           {

@@ -27,7 +27,15 @@
   // otros temas.
   //
   // Las operaciones que no son productos admiten más vértices (`maximo`).
-  function leerOperando(texto, nombre, maximo = VERTICES_MAXIMOS) {
+  // `dirigido` y `pesos` (2026-11-29, operaciones sobre un grafo): en un
+  // dirigido «1 2» y «2 1» son dos arcos; con pesos, «1 2 5» lleva 5. Los
+  // pesos van aparte, en `pesos[clave]`, para que una arista siga siendo su
+  // par [u, v]. Sin pedirlos —las operaciones entre grafos— nada cambia.
+  const claveDeArista = ([u, v], dirigido) => (dirigido ? `${u}>${v}` : [u, v].sort().join('|'));
+
+  function leerOperando(texto, nombre, maximo = VERTICES_MAXIMOS, { dirigido = false, pesos: conPesos = false } = {}) {
+    const pesos = {};
+    let alguno = false;
     const renglones = String(texto || '').split(/\r?\n|;/).map((r) => r.trim()).filter(Boolean);
     if (renglones.length === 0) {
       return { valido: false, mensaje: `${nombre}: escriba al menos una arista o un vértice, por ejemplo «1 2».` };
@@ -38,7 +46,12 @@
     for (const [indice, renglon] of renglones.entries()) {
       const partes = renglon.split(/[\s,\-–>]+/).filter(Boolean);
       const donde = `${nombre}, renglón ${indice + 1} («${renglon}»)`;
-      if (partes.length > 2) return { valido: false, mensaje: `${donde}: una arista son sus dos vértices, sin peso ni nombre.` };
+      if (partes.length === 3 && conPesos) {
+        if (!/^[0-9]{1,3}$/.test(partes[2])) return { valido: false, mensaje: `${donde}: el peso es un entero de 0 a 999.` };
+        pesos[claveDeArista(partes, dirigido)] = Number(partes.pop());
+        alguno = true;
+      }
+      if (partes.length > 2) return { valido: false, mensaje: `${donde}: una arista son sus dos vértices${conPesos ? ' y, si tiene, su peso' : ', sin peso ni nombre'}.` };
       if (!partes.every((p) => /^[0-9]{1,2}$|^[a-zA-Z][0-9]?$/.test(p))) {
         return { valido: false, mensaje: `${donde}: un vértice es un número de hasta dos cifras o una letra (1, 12, a, x1).` };
       }
@@ -48,7 +61,7 @@
       }
       const [u, v] = partes;
       if (u === v) return { valido: false, mensaje: `${donde}: un lazo no forma parte de un grafo simple; quítelo.` };
-      const clave = [u, v].sort().join('|');
+      const clave = claveDeArista([u, v], dirigido);
       if (vistas.has(clave)) return { valido: false, mensaje: `${donde}: esa arista ya está en el renglón ${vistas.get(clave) + 1}.` };
       vistas.set(clave, indice);
       vertices.add(u);
@@ -59,14 +72,16 @@
       const porque = maximo === VERTICES_MAXIMOS ? ', porque el resultado tiene el producto de los dos' : '';
       return { valido: false, mensaje: `${nombre} tiene ${vertices.size} vértices; caben hasta ${maximo}${porque}.` };
     }
-    return { valido: true, grafo: { vertices: [...vertices].sort(ordenNatural), aristas } };
+    // Con pesos, las que no lo escribieron valen 1.
+    if (alguno) for (const a of aristas) if (!(claveDeArista(a, dirigido) in pesos)) pesos[claveDeArista(a, dirigido)] = 1;
+    return { valido: true, grafo: { vertices: [...vertices].sort(ordenNatural), aristas, dirigido, pesos: alguno ? pesos : null } };
   }
 
   // El operando escrito como se guarda: sus aristas, y después sus vértices
   // aislados, uno por renglón.
   function comoTexto(grafo) {
     const conArista = new Set(grafo.aristas.flat());
-    return grafo.aristas.map((a) => a.join(' '))
+    return grafo.aristas.map((a) => a.join(' ') + (grafo.pesos ? ` ${grafo.pesos[claveDeArista(a, grafo.dirigido)]}` : ''))
       .concat(grafo.vertices.filter((v) => !conArista.has(v)))
       .join('\n');
   }
@@ -144,5 +159,6 @@
 
   window.CC2 = window.CC2 || {};
   window.CC2.dominio = window.CC2.dominio || {};
-  window.CC2.dominio.operaciones = { OPERACIONES, VERTICES_MAXIMOS, leerOperando, comoTexto, operar, cuenta, adyacentes, par, ordenNatural };
+  window.CC2.dominio.operaciones = { OPERACIONES, VERTICES_MAXIMOS, leerOperando, comoTexto, operar, cuenta, adyacentes, par, ordenNatural, claveDeArista
+  };
 })();

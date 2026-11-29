@@ -97,3 +97,29 @@ test('los datos que no valen se rechazan diciendo por qué', () => {
   assert.match(t.leerPar('1 1', G, T.FUSIONAR_VERTICES).mensaje, /mismo vértice/);
   assert.deepEqual(t.leerPar('4 1', G, T.BORRAR_ARISTA).par, ['1', '4']);
 });
+
+// **Dirigido y con pesos** (2026-11-29): «1 2» y «2 1» son dos arcos, al
+// fusionar cada uno conserva su sentido y su peso, el complemento son los
+// pares ordenados que faltan —sin pesos— y lo insertado trae el suyo.
+test('dirigido y ponderado: las siete operaciones', () => {
+  const D = CC2.dominio.transformaciones;
+  const clave = CC2.dominio.operaciones.claveDeArista;
+  const G = D.leer('1 2 4\n2 3 7\n3 1 2\n3 4 5\n4 2 1', { dirigido: true }).grafo;
+  const conPeso = (g) => g.aristas.map((a) => `${a.join('>')}${g.pesos ? `:${g.pesos[clave(a, g.dirigido)]}` : ''}`);
+  const fusion = D.fusionar(G, '1', '3').resultado;
+  assert.deepEqual(conPeso(fusion), ['4>2:1', '1,3>2:4', '2>1,3:7', '1,3>4:5']);
+  const comp = D.complemento(G).resultado;
+  assert.equal(comp.aristas.length, 4 * 3 - 5);
+  assert.equal(comp.pesos, null);
+  const vecinos = D.leerVecinos('1:3 <4:9', G).vecinos;
+  const mas = D.transformar(G, D.TRANSFORMACIONES.INSERTAR_VERTICE, { vertice: '5', vecinos });
+  assert.deepEqual(conPeso(mas).slice(-2), ['5>1:3', '4>5:9']);
+  const conArco = D.transformar(G, D.TRANSFORMACIONES.INSERTAR_ARISTA, { par: D.leerPar('2 1 6', G, D.TRANSFORMACIONES.INSERTAR_ARISTA).par });
+  assert.deepEqual(conPeso(conArco).slice(-1), ['2>1:6'], '2→1 no es 1→2');
+  assert.match(D.leerPar('1 2', G, D.TRANSFORMACIONES.INSERTAR_ARISTA).mensaje, /1→2 ya está/);
+  assert.match(D.leerPar('2 1', G, D.TRANSFORMACIONES.BORRAR_ARISTA).mensaje, /2→1 no está/);
+  assert.match(D.leerVecinos('<1', D.leer('1 2').grafo).mensaje, /G no es dirigido/);
+  const pasos = CC2.algoritmos.transformaciones.recorrer(G, D.TRANSFORMACIONES.COMPLEMENTO, {});
+  assert.match(pasos[pasos.length - 1].mensaje, /Sin pesos/);
+  assert.equal(pasos[pasos.length - 1].cuenta.aristas.numeros, '12 − 5');
+});
