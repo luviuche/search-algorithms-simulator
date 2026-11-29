@@ -544,8 +544,21 @@
     leerDelArea({ cambiarDeModo: true });
     pintar();
 
+    // Como al entrar: sin vértices ni aristas, en la tabla (2026-11-29, «Vaciar
+    // grafo»). Lo ponderado se queda como estaba.
+    function vaciar() {
+      estado.n = null;
+      estado.filas = [];
+      estado.enTexto = false;
+      estado.elegido = null;
+      estado.aviso = '';
+      area.value = '';
+      pintar();
+    }
+
     return {
       el,
+      vaciar,
       tocarVertice,
       grafoProvisional,
       elegido: () => (estado.elegido === null || !estado.n ? null : nombresDe(estado.esquema, estado.n)[estado.elegido]),

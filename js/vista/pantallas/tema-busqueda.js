@@ -1953,8 +1953,7 @@
       }).concat(grafo.vertices.filter((v) => !conArista.has(v)).map(nombreDe)).join('\n');
 
       // Lo que hubiera en pantalla se va: el grafo nuevo se ve en la vista previa.
-      invalidarReproduccion();
-      estado.estructura = null;
+      dejarSinEstructura();
       const poner = (nombre, valor) => {
         const control = formulario.querySelector(`[name="${nombre}"]`);
         if (!control) return;
@@ -2355,8 +2354,48 @@
       dom.reiniciar.classList.remove('cinta-boton--confirmando');
     }
 
+    // **En los temas de grafos, «Vaciar grafo» deja el tablero vacío**
+    // (pedido del usuario, 2026-11-29): volver a crear el mismo grafo con la
+    // operación al principio es lo que ya hace «Anterior», y para empezar otro
+    // había que salir y volver a entrar. Se van el grafo y lo escrito en el
+    // panel; lo elegido en la cinta —qué hallar, el método, el tipo— se queda.
+    const esDeGrafo = () => (config.parametros || []).some((parametro) => parametro.grafo);
+    // Sin estructura, como al entrar: el resumen del encabezado, el botón
+    // «Crear» y las métricas no pueden seguir hablando del grafo de antes.
+    function dejarSinEstructura() {
+      invalidarReproduccion();
+      estado.estructura = null;
+      sincronizarConfiguracion();
+      if (dom.botonCrear) cinta.escribir(dom.botonCrear, `Crear ${nombreEstructura()}`);
+      actualizarMetricas(null);
+    }
+    function vaciarGrafo() {
+      dejarSinEstructura();
+      editores.forEach((editor) => editor.vaciar());
+      // Lo demás que se escribe en el panel —T₂, M, los caminos, los puntos—.
+      for (const parametro of config.parametros || []) {
+        if (parametro.tipo !== 'texto-largo' || parametro.grafo) continue;
+        const campo = dom.configuracion && dom.configuracion.querySelector(`[name="${parametro.nombre}"]`);
+        if (campo) {
+          campo.value = '';
+          campo.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }
+      vista.componentes.bitacora.vaciar(dom.bitacora);
+      limpiarAlerta();
+      entrarSinEstructura();
+      sincronizarAccionesDeEstructura();
+      dom.cinta.elegir('crear');
+      ponerEscritura(true);
+      registrarBitacora('Tablero vacío: listo para definir otro grafo.');
+    }
+
     function reiniciarEstructura() {
       if (!requiereEstructura()) return;
+      if (esDeGrafo()) {
+        vaciarGrafo();
+        return;
+      }
       const anterior = estado.estructura;
       const rehecha = establecerEstructura({
         n: anterior.parametros.n0,
@@ -2672,7 +2711,12 @@
       // **«Vaciar» y no «reiniciar»** (pedido del usuario, 2026-09-11): lo que
       // hace es dejar la misma estructura sin claves —mismo n, misma l, mismos
       // parámetros—, y «reiniciar» sonaba a empezar de cero.
-      dom.reiniciar = cinta.crearBoton({ texto: `Vaciar ${nombreEstructura()}`, icono: 'vaciar', accion: 'vaciar', ayuda: 'Como recién creada. Pide un segundo clic.' });
+      dom.reiniciar = cinta.crearBoton({
+        texto: `Vaciar ${nombreEstructura()}`, icono: 'vaciar', accion: 'vaciar',
+        ayuda: (config.parametros || []).some((parametro) => parametro.grafo)
+          ? 'Borra lo creado y deja el tablero vacío para otro grafo. Pide un segundo clic.'
+          : 'Como recién creada. Pide un segundo clic.'
+      });
       dom.reiniciar.disabled = true;
       dom.reiniciar.addEventListener('click', pedirVaciar);
 
