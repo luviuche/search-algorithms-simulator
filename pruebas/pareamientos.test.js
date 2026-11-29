@@ -125,7 +125,8 @@ test('todos los pareamientos del camino 1–2–3–4: {a}, {b}, {c} y {a, c}', 
   assert.match(pasos[2].mensaje, /M₂ = \{b\}: maximal\./);
   assert.equal(pasos[5].mensaje, '4 pareamientos; 1 máximo, de ν(G) = 2 aristas, y 1 perfecto.');
   assert.deepEqual(Object.keys(pasos[5].marcasPorFila[3].marcadas), ['a', 'c']);
-  assert.deepEqual(pasos[5].representacion.extras.map((e) => e.valores[3]), ['sí', 'sí', 'sí']);
+  // Una sola columna, con el más fuerte que cumple.
+  assert.deepEqual(pasos[5].representacion.extras[0].valores, ['', 'maximal', '', 'perfecto']);
 });
 
 test('todos los pareamientos: el triángulo tiene tres, y uno completo de 7 son demasiados', () => {

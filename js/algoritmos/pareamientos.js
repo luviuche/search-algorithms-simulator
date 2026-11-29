@@ -31,17 +31,16 @@
   // en una fila lo vuelve a dibujar (`marcasPorFila`).
   function pasosDeTodos(grafo) {
     const { lista: filas, nu } = pareamientos.todos(grafo);
-    const si = (cumple) => (cumple ? 'sí' : '');
+    // **Una columna «Es»** (pedido del usuario, 2026-11-29): perfecto implica
+    // máximo y máximo implica maximal, así que basta el más fuerte que cumple;
+    // tres columnas de «sí» sueltos, con huecos, se veían raras.
+    const es = (m) => (m.perfecto ? 'perfecto' : m.maximo ? 'máximo' : m.maximal ? 'maximal' : '');
     const r = {
       titulo: 'Pareamientos',
       filas: filas.map((m) => ({ clave: m.nombre, etiqueta: m.nombre, clase: 'pareamiento' })),
       columnas: grafo.aristas.map((a) => ({ clave: a.nombre, etiqueta: a.nombre })),
       valores: filas.map((m) => grafo.aristas.map((a) => (m.aristas.includes(a) ? 1 : 0))),
-      extras: [
-        { etiqueta: 'Maximal', valores: filas.map((m) => si(m.maximal)) },
-        { etiqueta: 'Máximo', valores: filas.map((m) => si(m.maximo)) },
-        { etiqueta: 'Perfecto', valores: filas.map((m) => si(m.perfecto)) }
-      ],
+      extras: [{ etiqueta: 'Es', valores: filas.map(es), etiquetas: true }],
       sinEstructura: true
     };
     const marcasDe = (m) => ({

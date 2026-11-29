@@ -575,7 +575,17 @@
         for (const extra of r.extras || []) {
           const td = document.createElement('td');
           td.className = 'matriz-grafo__extra';
-          if (i < llenas) td.textContent = extra.valores[i];
+          // Con `etiquetas`, el valor va en una etiqueta de su clase
+          // (pareamientos: maximal, máximo, perfecto); vacío, una raya.
+          const valor = i < llenas ? extra.valores[i] : null;
+          if (valor && extra.etiquetas) {
+            const etiqueta = document.createElement('span');
+            etiqueta.className = `matriz-grafo__etiqueta matriz-grafo__etiqueta--${valor === 'máximo' ? 'maximo' : valor}`;
+            etiqueta.textContent = valor;
+            td.appendChild(etiqueta);
+          } else if (valor !== null) {
+            td.textContent = valor || (extra.etiquetas ? '—' : '');
+          }
           tr.appendChild(td);
         }
         tabla.appendChild(tr);

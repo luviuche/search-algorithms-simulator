@@ -2682,10 +2682,34 @@
   font-weight: 400;
   color: var(--tinta-suave);
 }
-.matriz-grafo__cabecera--extra { padding: 0 6px; font-size: 12.5px; }
+.matriz-grafo__cabecera--extra { padding: 0 6px; font-size: 12.5px; text-align: left; }
 .matriz-grafo__extra {
   padding: 0 6px;
-  text-align: center;
+  text-align: left;
+  color: var(--tinta-suave);
+}
+/* Lo que es cada pareamiento, en una etiqueta del alto de las celdas: de
+   menos a más, maximal (borde), máximo (verde) y perfecto (verde lleno). */
+.matriz-grafo__etiqueta {
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--alto-casilla) - 8px);
+  padding: 0 10px;
+  font-family: var(--fuente-texto);
+  font-size: 13px;
   font-weight: 600;
-  color: var(--estado-encontrada-borde);
+  border-radius: 999px;
+  border: 1px solid var(--estado-ocupada-borde);
+  background: var(--estado-ocupada-relleno);
+  color: var(--tinta);
+  white-space: nowrap;
+}
+.matriz-grafo__etiqueta--maximo {
+  border-color: var(--estado-encontrada-borde);
+  background: var(--estado-encontrada-relleno);
+}
+.matriz-grafo__etiqueta--perfecto {
+  border-color: var(--estado-encontrada-borde);
+  background: var(--estado-encontrada-borde);
+  color: #fff;
 }
