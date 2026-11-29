@@ -121,3 +121,21 @@ test('una fila por paso, con lo que lleva 1 y lo que lleva 0, y la propiedad al 
   assert.equal(ultimo.tipo, 'construido');
   assert.match(ultimo.mensaje, /suma de los grados es 16, el doble de las 8 aristas/);
 });
+
+// **Con pesos** (2026-11-29): la incidencia y la de vértices llevan el peso;
+// la de aristas no cambia, y un peso 0 no se confunde con no haber arista.
+test('con pesos: matriz de pesos, incidencia con pesos y la de aristas igual', () => {
+  const G = CC2.dominio.grafo;
+  const R = G.REPRESENTACIONES;
+  const filas = (g, representacion, caso) => G.representar(g, { representacion, caso }).valores.map((f) => f.join(' '));
+  const nd = G.leerGrafo('1 2 4\n2 3 7\n3 1 2\n3 4 5', 'no-dirigido').grafo;
+  const d = G.leerGrafo('1 2 4\n2 3 7\n3 1 2\n3 4 5', 'dirigido').grafo;
+  assert.deepEqual(filas(nd, R.ADYACENCIA_VERTICES), ['0 4 2 0', '4 0 7 0', '2 7 0 5', '0 0 5 0']);
+  assert.deepEqual(filas(d, R.INCIDENCIA), ['4 0 -2 0', '-4 7 0 0', '0 -7 2 5', '0 0 0 -5']);
+  assert.deepEqual(filas(d, R.ADYACENCIA_VERTICES, 2), ['0 4 -2 0', '-4 0 7 0', '2 -7 0 5', '0 0 -5 0']);
+  assert.deepEqual(filas(nd, R.ADYACENCIA_ARISTAS), ['0 1 1 0', '1 0 1 1', '1 1 0 1', '0 1 1 0']);
+  const cero = G.leerGrafo('1 2 0\n2 3 3', 'no-dirigido').grafo;
+  const pasos = CC2.algoritmos.representacion.recorrer(cero, { representacion: R.ADYACENCIA_VERTICES });
+  assert.match(pasos[1].mensaje, /adyacentes? 2 \(0\)/, 'la arista de peso 0 sigue siendo adyacente');
+  assert.match(pasos[pasos.length - 1].mensaje, /Matriz de pesos completa: es simétrica/);
+});

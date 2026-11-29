@@ -24,7 +24,7 @@
   function recorrer(grafo, { representacion, caso = 1 }) {
     const matriz = grafos.representar(grafo, { representacion, caso });
     const pasos = [];
-    const titulo = TITULOS[representacion];
+    const titulo = TITULOS[representacion] + (matriz.conPesos ? ', con pesos' : '');
     const deCaso = matriz.dirigido && representacion !== REPRESENTACIONES.INCIDENCIA ? `, caso ${matriz.caso}` : '';
     pasos.push(crearPaso(TIPOS_PASO.CALCULO, {
       representacion: matriz,
@@ -34,13 +34,23 @@
 
     let distintos = 0;
     matriz.filas.forEach((fila, indice) => {
-      const valores = matriz.valores[indice];
-      const con = (buscado) => matriz.columnas.filter((_, k) => valores[k] === buscado).map((c) => c.etiqueta);
+      const valores = matriz.signos[indice];
+      // Con pesos, cada una con el suyo: «a (4)».
+      const con = (buscado) => matriz.columnas.map((c, k) => [c, k]).filter(([, k]) => valores[k] === buscado)
+        .map(([c, k]) => (matriz.conPesos ? `${c.etiqueta} (${Math.abs(matriz.valores[indice][k])})` : c.etiqueta));
       const unos = con(1);
       const menos = con(-1);
       const ceros = matriz.columnas.filter((c, k) => valores[k] === 0 && c.clave !== fila.clave).map((c) => c.etiqueta);
       distintos += unos.length + menos.length;
-      const { lineas, mensaje } = explicarFila({ representacion, matriz, fila, unos, menos, ceros });
+      const explicada = explicarFila({ representacion, matriz, fila, unos, menos, ceros });
+      // Con pesos, la cuenta dice el peso en vez de 1 y −1, y el aviso lo
+      // nombra: «llevan su peso».
+      const lineas = matriz.conPesos
+        ? explicada.lineas.map((l) => ({ ...l, resultado: l.resultado === '1' ? 'peso' : l.resultado === '−1' ? '−peso' : l.resultado }))
+        : explicada.lineas;
+      const mensaje = matriz.conPesos
+        ? explicada.mensaje.replace(/llevan? 1/g, (m) => m.replace('1', 'su peso')).replace(/ \(1\)/g, '').replace(/ \(−1\)/g, ', con signo menos')
+        : explicada.mensaje;
       pasos.push(crearPaso(TIPOS_PASO.CALCULO, {
         representacion: matriz,
         filasLlenas: indice + 1,
@@ -138,6 +148,8 @@
   // en su documento, comprobada sobre esta matriz.
   function propiedad({ representacion, matriz, grafo }) {
     const n = grafo.aristas.length;
+    // Con pesos, lo que se lee es dónde va cada peso.
+    if (matriz.conPesos) return propiedadConPesos({ representacion, matriz, n });
     const suma = (fila) => fila.reduce((total, v) => total + Math.abs(v), 0);
     if (representacion === REPRESENTACIONES.INCIDENCIA) {
       const grados = matriz.valores.map(suma);
@@ -194,6 +206,38 @@
         { etiqueta: 'Diagonal', expresion: 'una arista no es adyacente a sí misma', resultado: '0' }
       ],
       mensaje: `Matriz de adyacencia de aristas completa: ${simetrica ? 'es simétrica —si x comparte vértice con y, y lo comparte con x— ' : ''}y la diagonal es 0.`
+    };
+  }
+
+  function propiedadConPesos({ representacion, matriz, n }) {
+    const simetrica = matriz.valores.every((fila, i) => fila.every((v, k) => v === matriz.valores[k][i]));
+    const antisimetrica = matriz.valores.every((fila, i) => fila.every((v, k) => v === -matriz.valores[k][i]));
+    if (representacion === REPRESENTACIONES.INCIDENCIA) {
+      return matriz.dirigido
+        ? {
+          lineas: [{ etiqueta: 'Cada columna', expresion: 'p + (−p)', resultado: '0' }],
+          mensaje: 'Matriz de incidencia con pesos completa: cada columna lleva el peso de su arista donde sale y menos su peso donde llega, así que suma 0.'
+        }
+        : {
+          lineas: [{ etiqueta: 'Cada columna', expresion: 'el peso de su arista', resultado: 'dos veces' }],
+          mensaje: `Matriz de incidencia con pesos completa: cada una de las ${n} columnas lleva el peso de su arista en sus dos extremos.`
+        };
+    }
+    if (!matriz.dirigido) {
+      return {
+        lineas: [{ etiqueta: 'Simétrica', expresion: 'a_ij = a_ji', resultado: simetrica ? 'sí' : 'no' }],
+        mensaje: `Matriz de pesos completa: es simétrica, y cada una de las ${n} aristas deja su peso en las dos filas de sus extremos; 0 donde no hay arista.`
+      };
+    }
+    if (matriz.caso === 1) {
+      return {
+        lineas: [{ etiqueta: 'Simétrica', expresion: 'a_ij = a_ji', resultado: simetrica ? 'sí' : 'no' }],
+        mensaje: `Matriz de pesos completa: cada una de las ${n} aristas deja su peso en la fila de donde sale; 0 donde no hay arista.`
+      };
+    }
+    return {
+      lineas: [{ etiqueta: 'Antisimétrica', expresion: 'a_ij = −a_ji', resultado: antisimetrica ? 'sí' : 'no' }],
+      mensaje: `Matriz de pesos completa: ${antisimetrica ? 'es antisimétrica: ' : ''}cada arista deja su peso en la fila de donde sale y menos su peso en la de donde llega.`
     };
   }
 

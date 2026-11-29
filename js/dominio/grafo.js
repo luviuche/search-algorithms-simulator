@@ -212,9 +212,17 @@
     ADYACENCIA_ARISTAS: 'adyacencia-aristas'
   });
 
+  // **Con pesos** (pedido del docente, 2026-11-29): la incidencia y la
+  // adyacencia de vértices llevan el peso de la arista donde llevaban 1 —la
+  // de vértices es entonces la matriz de pesos, la que arranca Floyd con 0
+  // donde no hay arista—. La de aristas no cambia: dice si dos aristas
+  // comparten vértice, y eso no depende del peso. `signos` guarda dónde hay
+  // arista (1, −1, 0), para que un peso 0 no se confunda con no haberla.
   function representar(grafo, { representacion, caso = 1 }) {
     const dirigido = grafo.tipo === TIPOS.DIRIGIDO;
     const conSigno = dirigido && caso === 2;
+    const conPesos = Boolean(grafo.conPesos) && representacion !== REPRESENTACIONES.ADYACENCIA_ARISTAS;
+    const arista = (de, a) => grafo.aristas.find((x) => x.origen === de && x.destino === a);
     const vertices = grafo.vertices.map((v) => ({ clase: 'vertice', clave: v, etiqueta: String(v) }));
     const aristas = grafo.aristas.map((a) => ({ clase: 'arista', clave: a.nombre, etiqueta: a.nombre, arista: a }));
     let filas;
@@ -253,13 +261,24 @@
         return xSale === ySale ? -1 : 1;
       };
     }
+    // El peso que va en cada casilla con signo: el de su arista.
+    const pesoDe = (fila, columna) => {
+      if (representacion === REPRESENTACIONES.INCIDENCIA) return columna.arista.peso;
+      const a = arista(fila.clave, columna.clave) || arista(columna.clave, fila.clave);
+      return a ? a.peso : 1;
+    };
+    const signos = filas.map((fila) => columnas.map((columna) => valor(fila, columna)));
     return {
       representacion,
       caso: dirigido ? caso : 1,
       dirigido,
+      conPesos,
       filas,
       columnas,
-      valores: filas.map((fila) => columnas.map((columna) => valor(fila, columna)))
+      signos,
+      valores: conPesos
+        ? filas.map((fila, i) => columnas.map((columna, k) => signos[i][k] * pesoDe(fila, columna)))
+        : signos
     };
   }
 

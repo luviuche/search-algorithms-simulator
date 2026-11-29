@@ -1464,7 +1464,9 @@
             ? { valido: true, valor: Number(entrada) }
             : { valido: false, mensaje: 'Elija el caso 1 o el caso 2.' })
         },
-        PARAMETRO_ARISTAS
+        // **Con pesos** (pedido del docente, 2026-11-29): la incidencia y la
+        // adyacencia de vértices llevan el peso de cada arista.
+        { ...PARAMETRO_ARISTAS, grafo: { ...PARAMETRO_ARISTAS.grafo, pesos: true } }
       ],
       casillasRelevantes: () => [],
       describirCasilla: ({ ocupada }) => ({ estado: ocupada ? 'ocupada' : 'vacia' }),
