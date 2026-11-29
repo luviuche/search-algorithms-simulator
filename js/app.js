@@ -96,8 +96,9 @@
           id: 'operaciones',
           titulo: 'Operaciones',
           hijos: [
-            { id: 'grafos-operaciones', titulo: 'Operaciones entre grafos', corto: 'Entre grafos', descripcion: 'Unión, intersección, sumas, productos y composición', tema: 'operaciones', disponible: true },
-            { id: 'grafos-transformaciones', titulo: 'Operaciones sobre un grafo', corto: 'Sobre un grafo', descripcion: 'Insertar, borrar, fusionar y complemento', tema: 'transformaciones', disponible: true }
+            // Primero sobre un grafo y después entre dos (pedido del usuario, 2026-11-28).
+            { id: 'grafos-transformaciones', titulo: 'Operaciones sobre un grafo', corto: 'Sobre un grafo', descripcion: 'Insertar, borrar, fusionar y complemento', tema: 'transformaciones', disponible: true },
+            { id: 'grafos-operaciones', titulo: 'Operaciones entre grafos', corto: 'Entre grafos', descripcion: 'Unión, intersección, sumas, productos y composición', tema: 'operaciones', disponible: true }
           ]
         },
         // Un solo tema: el bloque lo abre directo, sin una página en medio.
