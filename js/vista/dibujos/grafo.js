@@ -1492,6 +1492,11 @@
       }
     }
 
+    // Cuánto más chica puede quedar la disposición recordada que la mejor.
+    const TOLERANCIA_DE_DISPOSICION = 0.1;
+    // Una por tamaño: el lienzo se mide con el panel del cálculo y sin él.
+    const disposicionesRecordadas = new Map();
+
     function encajar(caja) {
       caja.style.zoom = '';
       const cabe = () => Math.min(1, caja.clientWidth / caja.scrollWidth, caja.clientHeight / caja.scrollHeight);
@@ -1517,6 +1522,23 @@
         const medida = cabe();
         if (medida > mejor.cabe + 0.001) mejor = { clase, cabe: medida };
       }
+      // **La misma disposición para el mismo grafo** (pedido del usuario,
+      // 2026-11-29): en los conjuntos, i(G) salía con el grafo al lado y γt(G)
+      // con el grafo encima, porque un detalle más largo en la tabla hacía
+      // ganar a la otra por poco. Con el mismo grafo —en otro modo, o en otro
+      // paso— se queda la que ya se usó, mientras quepa casi igual de bien. No
+      // va por el tamaño del lienzo: el aviso de cada paso le cambia el alto.
+      const p = (estado.estructura && estado.estructura.parametros) || {};
+      const sinCalculo = Boolean(dom.escenario && dom.escenario.classList.contains('lienzo__escenario--sin-calculo'));
+      const clave = p.aristas ? `${p.aristas}|${sinCalculo}` : null;
+      const recordada = clave && disposicionesRecordadas.get(clave);
+      if (recordada !== undefined && recordada !== null && recordada !== mejor.clase && disposiciones.includes(recordada)) {
+        quitarTodas();
+        caja.classList.add(...clasesDe(recordada));
+        const medida = cabe();
+        if (medida >= Math.min(1, mejor.cabe) - TOLERANCIA_DE_DISPOSICION) mejor = { clase: recordada, cabe: medida };
+      }
+      if (clave) disposicionesRecordadas.set(clave, mejor.clase);
       quitarTodas();
       caja.classList.add(...clasesDe(mejor.clase));
       let factor = Math.max(ENCOGIMIENTO_MINIMO, mejor.cabe);

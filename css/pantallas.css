@@ -2400,12 +2400,15 @@
 .conjunto-propiedades--no .conjunto-propiedades__marca { color: var(--estado-colision-borde); }
 .conjunto-propiedades--no-aplica { color: var(--tinta-suave); }
 
+/* El óptimo (β, γ, Γ…), con la letra de las demás filas —en mono y más
+   grande se veía distinto, pedido del usuario 2026-11-29—; solo la raya lo
+   separa. */
 .conjunto-propiedades--optimo th,
 .conjunto-propiedades--optimo td {
-  font-family: var(--fuente-mono);
-  font-size: 17px;
   border-top: 2px solid var(--borde);
 }
+/* Y en un renglón, como las demás: su detalle es el más largo. */
+.conjunto-propiedades--optimo td:last-child { max-width: 440px; }
 
 .conjunto-cuerpo {
   display: flex;
