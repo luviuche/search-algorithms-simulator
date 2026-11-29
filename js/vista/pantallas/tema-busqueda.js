@@ -1486,11 +1486,10 @@
       cabecera.append(titulo, cerrar);
       const campos = document.createElement('div');
       campos.className = 'escritura__campos';
-      const crear = document.createElement('button');
-      crear.type = 'submit';
-      crear.className = 'boton boton--primario';
-      crear.append(crearIcono('crear'), `Crear ${nombreEstructura()}`);
-      el.append(cabecera, campos, crear);
+      // **Sin botón de crear propio** (pedido del usuario, 2026-11-29): se
+      // crea con el de la cinta, el único, en todos los temas. Enter en un
+      // campo sigue enviando el formulario.
+      el.append(cabecera, campos);
 
       titulo.textContent = 'Escribir datos';
       dom.escritura = el;

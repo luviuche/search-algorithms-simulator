@@ -558,12 +558,6 @@ form .escritura__campo {
   color: var(--tinta-suave);
 }
 
-.escritura > .boton {
-  flex: none;
-  justify-content: center;
-  font-size: 14px;
-}
-
 .boton-icono {
   flex: none;
   width: 28px;
