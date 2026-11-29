@@ -15,7 +15,14 @@
   // el docente anotó «Revisar otro concepto» y su definición siguiente es
   // solo para bipartitos (decisión del usuario, 2026-11-03).
 
-  const MODOS = Object.freeze({ COMPROBAR: 'comprobar', MAXIMO: 'maximo' });
+  // `todos` (pedido del usuario, 2026-11-28): cada pareamiento del grafo,
+  // como los circuitos del árbol de expansión.
+  const MODOS = Object.freeze({ COMPROBAR: 'comprobar', MAXIMO: 'maximo', TODOS: 'todos' });
+
+  // Hasta cuántos se muestran uno por uno: cada uno es un paso.
+  const MAXIMO_LISTADOS = 40;
+  const DIGITOS = '₀₁₂₃₄₅₆₇₈₉';
+  const subindice = (n) => String(n).replace(/\d/g, (d) => DIGITOS[d]);
 
   // El grafo más grande de las hojas tiene 12 vértices.
   const VERTICES_MAXIMOS = 12;
@@ -220,10 +227,45 @@
     };
   }
 
+  // **Todos los pareamientos** (2026-11-28): los conjuntos de aristas sin
+  // vértices en común, sin el vacío, de los más chicos a los más grandes y
+  // entre iguales en el orden de sus aristas —como los circuitos (§5.22)—.
+  // Cada uno dice si es maximal, máximo y perfecto. Con demasiados, se avisa.
+  function todos(grafo) {
+    const encontrados = [];
+    let demasiados = false;
+    const elegir = (desde, elegidas, usados) => {
+      if (demasiados) return;
+      for (let i = desde; i < grafo.aristas.length; i++) {
+        const a = grafo.aristas[i];
+        if (usados.has(a.origen) || usados.has(a.destino)) continue;
+        const con = elegidas.concat(i);
+        encontrados.push(con);
+        if (encontrados.length > MAXIMO_LISTADOS) { demasiados = true; return; }
+        elegir(i + 1, con, new Set([...usados, a.origen, a.destino]));
+      }
+    };
+    elegir(0, [], new Set());
+    const enOrden = (x, y) => x.length - y.length || x.reduce((d, v, k) => d || v - y[k], 0);
+    const nu = maximo(grafo).length;
+    return {
+      demasiados,
+      nu,
+      lista: encontrados.sort(enOrden).map((indices, i) => {
+        const aristas = indices.map((k) => grafo.aristas[k]);
+        const c = clasificar(grafo, aristas.map((a) => a.nombre));
+        return {
+          nombre: `M${subindice(i + 1)}`, aristas, vertices: c.saturados,
+          maximal: c.maximal, maximo: c.maximo, perfecto: c.perfecto, cabe: c.cabe, libres: c.libres
+        };
+      })
+    };
+  }
+
   window.CC2 = window.CC2 || {};
   window.CC2.dominio = window.CC2.dominio || {};
   window.CC2.dominio.pareamientos = {
-    MODOS, VERTICES_MAXIMOS, leerGrafo, comoTexto, leerNombres, arista, extremos, comparten, saturados, conflictos,
-    maximo, caminosAumentados, primerCamino, comprobarCamino, invertir, clasificar
+    MODOS, MAXIMO_LISTADOS, VERTICES_MAXIMOS, leerGrafo, comoTexto, leerNombres, arista, extremos, comparten, saturados, conflictos,
+    maximo, caminosAumentados, primerCamino, comprobarCamino, invertir, clasificar, todos
   };
 })();

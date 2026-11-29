@@ -89,6 +89,11 @@
       recienteId: null
     };
     const dom = { metricas: {}, etiquetasMetricas: {} };
+    // Al revisar una fila de una matriz terminada (circuitos, cortes,
+    // pareamientos, 2026-11-28), el aviso dice esa fila; al soltarla, vuelve
+    // al del paso.
+    dom.avisarRevision = (mensaje) => mostrarAlerta('tramite', mensaje, { icono: 'calculo', rotulo: 'Revisando' });
+    dom.volverAlAviso = () => sincronizarAviso(estado.indicePaso === undefined ? Infinity : estado.indicePaso);
 
     // En 24 horas y no en 12: "12:54:31 p. m." es el formato más largo posible,
     // y esta columna vive en el panel más estrecho de la pantalla.

@@ -74,20 +74,22 @@ test('el documento de apoyo: con el árbol a, b, e, f del grafo verde, la defini
 
 test('la traza: un paso por circuito o corte, cada uno señalado y con su fila', () => {
   const pasos = recorrer(TALLER, { metodo: 'kruskal', hallar: HALLAR.CIRCUITOS });
-  assert.equal(pasos.length, 1 + 12);
+  assert.equal(pasos.length, 1 + 12 + 1, 'la explicación, uno por circuito y el resumen');
   assert.equal(pasos[0].filasLlenas, 0);
   assert.equal(pasos[3].filasLlenas, 3);
   assert.deepEqual(Object.keys(pasos[3].marcas.marcadas), ['bd', 'be', 'de']);
-  assert.match(pasos[12].mensaje, /12 circuitos por 8 aristas/);
+  assert.doesNotMatch(pasos[12].mensaje, /circuitos por/, 'el último circuito no trae el resumen');
+  assert.equal(pasos[13].mensaje, 'Matriz de circuitos: 12 circuitos por 8 aristas.');
+  assert.match(pasos[13].mensajePorFila[4], /^C₅: /, 'al revisar, el aviso de cada fila');
 
   const fund = recorrer(TALLER, { metodo: 'kruskal', hallar: HALLAR.FUNDAMENTALES });
-  assert.equal(fund.length, 1 + 4, 'el árbol en un paso, y uno por cuerda');
+  assert.equal(fund.length, 1 + 4 + 1, 'el árbol en un paso, uno por cuerda y el resumen');
   assert.match(fund[0].mensaje, /Hay un circuito fundamental por cuerda: 4, la nulidad/);
   assert.equal(fund[1].marcas.marcadas.cd, 'evaluacion', 'la cuerda, en naranja');
   assert.ok(fund[1].porVertices, 'con la matriz por vértices');
 
   const cortesF = recorrer(TALLER, { metodo: 'kruskal', hallar: HALLAR.CORTES_FUNDAMENTALES });
-  assert.equal(cortesF.length, 1 + 4, 'el árbol en un paso, y uno por rama');
+  assert.equal(cortesF.length, 1 + 4 + 1, 'el árbol en un paso, uno por rama y el resumen');
   assert.match(cortesF[1].mensaje, /sin ella el árbol queda en \{a, c\} y \{b, d, e\}; entre las dos partes cruzan cd, cb y ad/);
 
   const centro = recorrer(TALLER, { metodo: 'kruskal', hallar: HALLAR.CENTRO });

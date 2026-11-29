@@ -18,9 +18,76 @@
   const ordenadas = (grafo, M) => grafo.aristas.map((a) => a.nombre).filter((n) => M.includes(n));
 
   function recorrer(grafo, { modo, pareamiento = [], caminos = [] }) {
+    if (modo === MODOS.TODOS) return pasosDeTodos(grafo);
     return modo === MODOS.COMPROBAR
       ? pasosDeComprobar(grafo, ordenadas(grafo, pareamiento))
       : pasosDelMaximo(grafo, ordenadas(grafo, pareamiento), caminos);
+  }
+
+  // ── Todos los pareamientos (2026-11-28) ─────────────────────────────────
+  // Como los circuitos del árbol de expansión (CLAUDE.md 5.22): un paso por
+  // pareamiento, señalado en el grafo y con su fila en la matriz —1 en sus
+  // aristas—, y al lado si es maximal, máximo y perfecto. Al terminar, un clic
+  // en una fila lo vuelve a dibujar (`marcasPorFila`).
+  function pasosDeTodos(grafo) {
+    const { lista: filas, nu } = pareamientos.todos(grafo);
+    const si = (cumple) => (cumple ? 'sí' : '');
+    const r = {
+      titulo: 'Pareamientos',
+      filas: filas.map((m) => ({ clave: m.nombre, etiqueta: m.nombre, clase: 'pareamiento' })),
+      columnas: grafo.aristas.map((a) => ({ clave: a.nombre, etiqueta: a.nombre })),
+      valores: filas.map((m) => grafo.aristas.map((a) => (m.aristas.includes(a) ? 1 : 0))),
+      extras: [
+        { etiqueta: 'Maximal', valores: filas.map((m) => si(m.maximal)) },
+        { etiqueta: 'Máximo', valores: filas.map((m) => si(m.maximo)) },
+        { etiqueta: 'Perfecto', valores: filas.map((m) => si(m.perfecto)) }
+      ],
+      sinEstructura: true
+    };
+    const marcasDe = (m) => ({
+      estados: Object.fromEntries(m.vertices.map((v) => [v, 'encontrada'])),
+      marcadas: Object.fromEntries(m.aristas.map((a) => [a.nombre, 'emparejada']))
+    });
+    const marcasPorFila = filas.map(marcasDe);
+    const calculoDe = (m) => {
+      const es = [m.maximal && 'maximal', m.maximo && 'máximo', m.perfecto && 'perfecto'].filter(Boolean);
+      return [
+        { etiqueta: m.nombre, expresion: llaves(m.aristas.map((a) => a.nombre)), resultado: String(m.aristas.length), activa: true },
+        { etiqueta: 'Saturados', expresion: llaves(m.vertices), resultado: '', activa: false },
+        ...(es.length ? [{ etiqueta: 'Es', expresion: lista(es), resultado: '', activa: false }] : [])
+      ];
+    };
+    const calculoPorFila = filas.map(calculoDe);
+    const maximos = filas.filter((m) => m.maximo).length;
+    const perfectos = filas.filter((m) => m.perfecto).length;
+    const mensajeDe = (m) => {
+      const es = [m.maximal && 'maximal', m.maximo && 'máximo', m.perfecto && 'perfecto'].filter(Boolean);
+      return `${m.nombre} = ${llaves(m.aristas.map((a) => a.nombre))}${es.length ? `: ${lista(es)}.` : '.'}${m.maximal ? '' : ` No es maximal: le cabe ${m.cabe}.`}`;
+    };
+    const mensajePorFila = filas.map(mensajeDe);
+    const comun = { modo: MODOS.TODOS, representacion: r, total: filas.length, marcasPorFila, calculoPorFila, mensajePorFila, nu };
+    const pasos = [crearPaso(TIPOS_PASO.CALCULO, {
+      ...comun, filasLlenas: 0, marcas: { estados: {}, marcadas: {} }, calculo: [], tituloCalculo: 'Pareamientos',
+      mensaje: `Este grafo tiene ${filas.length} pareamientos, de los más chicos a los más grandes; cada uno es una fila de la matriz.`
+    })];
+    filas.forEach((m, i) => {
+      pasos.push(crearPaso(TIPOS_PASO.CALCULO, {
+        ...comun, filasLlenas: i + 1, filaActual: i, marcas: marcasPorFila[i], actual: m.nombre,
+        calculo: calculoPorFila[i], tituloCalculo: 'Pareamientos', mensaje: mensajePorFila[i]
+      }));
+    });
+    // El resultado, solo el resumen (2026-11-28).
+    pasos.push(crearPaso(TIPOS_PASO.CONSTRUIDO, {
+      ...comun, filasLlenas: filas.length, marcas: { estados: {}, marcadas: {} },
+      calculo: [
+        { etiqueta: 'Pareamientos', expresion: '', resultado: String(filas.length), activa: false },
+        { etiqueta: 'Máximos', expresion: `ν(G) = ${nu}`, resultado: String(maximos), activa: true },
+        { etiqueta: 'Perfectos', expresion: '', resultado: String(perfectos), activa: false }
+      ],
+      tituloCalculo: 'Pareamientos',
+      mensaje: `${filas.length} pareamientos; ${maximos} ${maximos === 1 ? 'máximo' : 'máximos'}, de ν(G) = ${nu} ${nu === 1 ? 'arista' : 'aristas'}${perfectos ? `, y ${perfectos} ${perfectos === 1 ? 'perfecto' : 'perfectos'}` : ''}.`
+    }));
+    return pasos;
   }
 
   // ── Comprobar: arista por arista, con quién comparte, como la hoja 5 ─────
@@ -33,7 +100,7 @@
     const comun = { modo: MODOS.COMPROBAR, M, tabla };
     const pasos = [crearPaso(TIPOS_PASO.CALCULO, {
       ...comun, filasLlenas: 0, saturadosHasta: [],
-      mensaje: `M = ${llaves(M)}: se revisa cada arista. Un pareamiento no puede tener dos aristas con un vértice en común.`
+      mensaje: `M = ${llaves(M)}: se revisa cada arista.`
     })];
     const vistos = [];
     tabla.forEach((fila, i) => {

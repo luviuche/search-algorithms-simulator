@@ -330,20 +330,37 @@
   const circuitos = window.CC2.dominio.circuitos;
   const conComas = (aristas) => lista(aristas.map((a) => a.nombre));
 
-  function pasosDeFilas({ grafo, lista: filas, r, intro, tituloCalculo, fase, cada, cierre, comun = {} }) {
+  function pasosDeFilas({ grafo, lista: filas, r, intro, tituloCalculo, fase, cada, cierre, comun: propio = {} }) {
+    // Lo de cada fila, de una vez: al terminar, un clic en una fila la vuelve
+    // a dibujar con sus marcas (`marcasPorFila`, 2026-11-28).
+    const hechas = filas.map((fila, i) => cada(fila, i));
+    const comun = {
+      ...propio,
+      marcasPorFila: hechas.map((h) => h.marcas),
+      calculoPorFila: hechas.map((h) => h.calculo),
+      mensajePorFila: hechas.map((h) => h.mensaje)
+    };
     const pasos = [crearPaso(TIPOS_PASO.CALCULO, {
       ...comun, fase, representacion: r, filasLlenas: 0, total: filas.length, marcas: { estados: {}, marcadas: {} },
       calculo: [], tituloCalculo, mensaje: intro
     })];
     filas.forEach((fila, i) => {
-      const { marcas, calculo, mensaje } = cada(fila, i);
-      const ultimo = i === filas.length - 1;
-      pasos.push(crearPaso(ultimo ? TIPOS_PASO.CONSTRUIDO : TIPOS_PASO.CALCULO, {
+      const { marcas, calculo, mensaje } = hechas[i];
+      pasos.push(crearPaso(TIPOS_PASO.CALCULO, {
         ...comun, fase, representacion: r, filasLlenas: i + 1, filaActual: i, total: filas.length, marcas,
-        actual: fila.nombre, calculo, tituloCalculo,
-        mensaje: ultimo ? `${mensaje} ${cierre}` : mensaje
+        actual: fila.nombre, calculo, tituloCalculo, mensaje
       }));
     });
+    // **El resultado es el resumen solo** (pedido del usuario, 2026-11-28):
+    // en el último paso de una fila se mezclaban los detalles del último
+    // circuito con el total. Va en un paso propio, sin marcas, que es el que
+    // queda como «Resultado».
+    pasos.push(crearPaso(TIPOS_PASO.CONSTRUIDO, {
+      ...comun, fase, representacion: r, filasLlenas: filas.length, total: filas.length,
+      marcas: { estados: {}, marcadas: {} },
+      calculo: [{ etiqueta: tituloCalculo, expresion: '', resultado: String(filas.length), activa: true }],
+      tituloCalculo, mensaje: cierre
+    }));
     return pasos;
   }
 

@@ -540,6 +540,15 @@
         cabecera.appendChild(th);
       });
       tabla.appendChild(cabecera);
+      // Columnas después de las aristas que dicen algo de la fila: en los
+      // pareamientos, si es maximal, máximo o perfecto.
+      for (const extra of r.extras || []) {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.className = 'matriz-grafo__cabecera--extra';
+        th.textContent = extra.etiqueta;
+        cabecera.appendChild(th);
+      }
       r.filas.forEach((fila, i) => {
         const tr = document.createElement('tr');
         const th = document.createElement('th');
@@ -547,6 +556,7 @@
         th.textContent = fila.etiqueta;
         if (i === actual) th.className = 'matriz-grafo__cabecera--rango';
         tr.appendChild(th);
+        tr.dataset.fila = String(i);
         r.valores[i].forEach((v) => {
           const td = document.createElement('td');
           const clases = ['matriz-grafo__celda'];
@@ -559,9 +569,91 @@
           td.className = clases.join(' ');
           tr.appendChild(td);
         });
+        for (const extra of r.extras || []) {
+          const td = document.createElement('td');
+          td.className = 'matriz-grafo__extra';
+          if (i < llenas) td.textContent = extra.valores[i];
+          tr.appendChild(td);
+        }
         tabla.appendChild(tr);
       });
       return tabla;
+    }
+
+    // **Revisar cada fila al terminar** (pedido del usuario, 2026-11-28): con
+    // la matriz completa, un clic en una fila —o ↑ ↓— dibuja en el grafo ese
+    // circuito, corte o pareamiento, sin mover el paso; otro clic en la misma
+    // vuelve a la vista final. Vale para el paso que se está viendo: al
+    // cambiar de paso, se olvida.
+    const revision = { paso: null, fila: null };
+    const terminado = (paso) => Boolean(paso && paso.marcasPorFila && paso.filasLlenas === paso.total);
+    function conRevision(paso) {
+      if (!terminado(paso) || revision.paso !== paso || revision.fila === null) return paso;
+      return { ...paso, marcas: paso.marcasPorFila[revision.fila], filaActual: revision.fila };
+    }
+
+    // La matriz por filas, con su estructura de adyacencia si la lleva, y lo
+    // que hace falta para revisarla.
+    function crearColumnaDeFilas(paso, redibujar) {
+      const visto = conRevision(paso);
+      const columna = document.createElement('div');
+      columna.className = 'estructura-grafo__columna circuitos-columna';
+      const matrices = document.createElement('div');
+      matrices.className = 'circuitos-matrices';
+      const matriz = crearMatrizRepresentacion(paso.representacion, visto);
+      matrices.appendChild(matriz);
+      if (paso.porVertices) {
+        const porVertices = crearMatrizRepresentacion(paso.porVertices, visto);
+        porVertices.classList.add('matriz-grafo--por-vertices');
+        matrices.appendChild(porVertices);
+      }
+      columna.appendChild(matrices);
+      if (!paso.representacion.sinEstructura) columna.appendChild(crearEstructuraDeAdyacencia(paso.representacion, visto));
+      if (terminado(paso)) {
+        matriz.classList.add('matriz-grafo--revisable');
+        matriz.tabIndex = 0;
+        matriz.setAttribute('aria-label', `${paso.representacion.titulo}: clic en una fila, o flechas, para verla en el grafo`);
+        const elegir = (fila) => {
+          revision.paso = paso;
+          revision.fila = fila;
+          redibujar();
+          // El panel del cálculo acompaña: dice la fila elegida, o vuelve a
+          // la última (pedido del usuario, 2026-11-28).
+          if (dom.calculo && paso.calculoPorFila) {
+            dom.calculo.actualizar(fila === null ? paso.calculo : paso.calculoPorFila[fila], null, paso.tituloCalculo);
+          }
+          // Y el aviso también.
+          if (paso.mensajePorFila && dom.avisarRevision) {
+            if (fila === null) dom.volverAlAviso();
+            else dom.avisarRevision(paso.mensajePorFila[fila]);
+          }
+          const nueva = dom.estructuraEl.querySelector('.matriz-grafo--revisable');
+          if (nueva) nueva.focus({ preventScroll: true });
+        };
+        matriz.addEventListener('click', (evento) => {
+          const tr = evento.target.closest('tr[data-fila]');
+          if (!tr) return;
+          const fila = Number(tr.dataset.fila);
+          elegir(revision.paso === paso && revision.fila === fila ? null : fila);
+        });
+        matriz.addEventListener('keydown', (evento) => {
+          const paso_ = { ArrowDown: 1, ArrowUp: -1 }[evento.key];
+          if (!paso_) return;
+          evento.preventDefault();
+          const actual = revision.paso === paso && revision.fila !== null ? revision.fila : (paso_ > 0 ? -1 : paso.total);
+          elegir(Math.max(0, Math.min(paso.total - 1, actual + paso_)));
+        });
+        // Dicho en el título de la matriz y no en un renglón aparte, que
+        // ocupaba su propia columna (visto por el usuario, 2026-11-28).
+        const titulo = matriz.querySelector('caption');
+        if (titulo) {
+          const pista = document.createElement('span');
+          pista.className = 'circuitos-pista';
+          pista.textContent = ' · clic en una fila para verla';
+          titulo.appendChild(pista);
+        }
+      }
+      return columna;
     }
 
     // La estructura de adyacencia: un arreglo principal —las filas— y de cada
@@ -1220,18 +1312,8 @@
         // fila por paso, con su estructura de adyacencia (y, en los circuitos
         // fundamentales, la matriz por vértices, como en el taller).
         if (paso && paso.representacion) {
-          const columna = document.createElement('div');
-          columna.className = 'estructura-grafo__columna circuitos-columna';
-          const matrices = document.createElement('div');
-          matrices.className = 'circuitos-matrices';
-          matrices.appendChild(crearMatrizRepresentacion(paso.representacion, paso));
-          if (paso.porVertices) {
-            const porVertices = crearMatrizRepresentacion(paso.porVertices, paso);
-            porVertices.classList.add('matriz-grafo--por-vertices');
-            matrices.appendChild(porVertices);
-          }
-          columna.append(matrices, crearEstructuraDeAdyacencia(paso.representacion, paso));
-          dom.estructuraEl.appendChild(columna);
+          dom.estructuraEl.lastChild.replaceWith(crearGrafo(grafo, conRevision(paso)));
+          dom.estructuraEl.appendChild(crearColumnaDeFilas(paso, () => renderizarGrafo(paso)));
           ajustarGrafo();
           return;
         }
@@ -1269,6 +1351,12 @@
         dom.estructuraEl.removeAttribute('style');
         dom.estructuraEl.innerHTML = '';
         if (!grafo) return;
+        // Todos los pareamientos: como los circuitos, por filas.
+        if (paso && paso.representacion) {
+          dom.estructuraEl.append(crearGrafo(grafo, conRevision(paso)), crearColumnaDeFilas(paso, () => renderizarGrafo(paso)));
+          ajustarGrafo();
+          return;
+        }
         dom.estructuraEl.appendChild(crearGrafo(grafo, paso));
         if (paso && paso.M) {
           const columna = document.createElement('div');

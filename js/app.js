@@ -2169,7 +2169,7 @@
         detalleReciente: (estructura) => (deEnvolvente(estructura)
           ? `${puntosDe(estructura).length} puntos · ${tituloDe(estructura)}`
           : `${grafoDe(estructura).vertices.length} vértices · ${
-            estructura.parametros.modo === MODOS.COMPROBAR ? 'comprobar M' : 'pareamiento máximo'}`),
+            { [MODOS.COMPROBAR]: 'comprobar M', [MODOS.TODOS]: 'todos los pareamientos' }[estructura.parametros.modo] || 'pareamiento máximo'}`),
         alCrear: ({ estructura }) => {
           if (deEnvolvente(estructura)) return algoritmos.envolvente.recorrer(puntosDe(estructura), estructura.parametros.metodo);
           const grafo = grafoDe(estructura);
@@ -2179,6 +2179,7 @@
           });
         },
         conservarAlFinal: ['modo', 'M', 'tabla', 'filasLlenas', 'propiedades', 'nu', 'vs', 'vl', 'al',
+          'representacion', 'marcasPorFila', 'calculoPorFila', 'mensajePorFila', 'total',
           'envolvente', 'metodo', 'vertical', 'segmentos', 'estados', 'conjuntos', 'medidas', 'extremos', 'descartados', 'perimetro',
           'calculo', 'tituloCalculo'],
         nombreArchivo: (estructura) => (deEnvolvente(estructura)
@@ -2196,10 +2197,13 @@
           {
             nombre: 'modo',
             etiqueta: 'Qué hacer',
-            botones: 'grandes',
+            // Chicos desde que son cuatro (2026-11-28): grandes, con la
+            // envolvente, la cinta no cabía a 1280 px.
+            botones: 'chicos',
             opciones: [
               { valor: MODOS.MAXIMO, etiqueta: 'Llegar al pareamiento máximo', corta: 'Pareamiento máximo', icono: 'emparejar', ayuda: 'Invirtiendo caminos M-aumentados.' },
               { valor: MODOS.COMPROBAR, etiqueta: 'Comprobar un pareamiento M', corta: 'Comprobar M', icono: 'comprobar' },
+              { valor: MODOS.TODOS, etiqueta: 'Todos los pareamientos', corta: 'Todos los pareamientos', icono: 'emparejar', ayuda: 'Cada uno señalado en el grafo, con si es maximal, máximo o perfecto.' },
               { valor: plano.MODO, etiqueta: 'Hallar la envolvente convexa', corta: 'Envolvente convexa', icono: 'envolvente', ayuda: 'De un conjunto de puntos del plano.' }
             ],
             ayuda: 'El máximo se alcanza invirtiendo caminos M-aumentados. La envolvente, de un conjunto de puntos.',
@@ -2240,11 +2244,14 @@
             marcador: 'a 1 2\nb 2 3\nc 3 4',
             grafo: { esquemas: ['n:1', 'n:0', 'A', 'n:*'], maximo: VERTICES_MAXIMOS, dirigido: false, rotulos: true },
             ayuda: `Una por renglón: su nombre, si se quiere, y sus dos vértices, números o letras. Hasta ${VERTICES_MAXIMOS} vértices.`,
-            validar: (entrada) => {
+            validar: (entrada, { parametros }) => {
               const lectura = leer(entrada);
-              return lectura.valido
-                ? { valido: true, valor: dominio.pareamientos.comoTexto(lectura.grafo) }
-                : { valido: false, mensaje: lectura.mensaje };
+              if (!lectura.valido) return { valido: false, mensaje: lectura.mensaje };
+              // Cada pareamiento es un paso: con demasiados, no se siguen.
+              if (parametros.modo === MODOS.TODOS && dominio.pareamientos.todos(lectura.grafo).demasiados) {
+                return { valido: false, mensaje: `Este grafo tiene más de ${dominio.pareamientos.MAXIMO_LISTADOS} pareamientos: demasiados para verlos uno por uno. Pruebe con menos aristas.` };
+              }
+              return { valido: true, valor: dominio.pareamientos.comoTexto(lectura.grafo) };
             }
           },
           {
@@ -2252,7 +2259,8 @@
             etiqueta: 'Pareamiento M',
             corta: 'M',
             grupo: 'Pareamiento',
-            soloCon: soloPareamiento,
+            // Con todos los pareamientos no hay M que escribir.
+            soloCon: { parametro: 'modo', valor: [MODOS.MAXIMO, MODOS.COMPROBAR] },
             marcador: 'b',
             ayuda: 'Sus aristas. Al llegar al máximo es el inicial, y se puede dejar vacío.',
             // Va después de las aristas: se valida contra el grafo.
@@ -2326,9 +2334,11 @@
           {
             id: 'tamano',
             etiqueta: 'Aristas en M',
-            etiquetaSegun: ({ estructura }) => (deEnvolvente(estructura) ? 'Descartados' : 'Aristas en M'),
+            etiquetaSegun: ({ estructura }) => (deEnvolvente(estructura) ? 'Descartados'
+              : estructura && estructura.parametros.modo === MODOS.TODOS ? 'Pareamientos' : 'Aristas en M'),
             valor: ({ estructura, paso }) => {
               if (deEnvolvente(estructura)) return paso && paso.envolvente ? String(paso.descartados) : '—';
+              if (paso && paso.representacion) return `${paso.filasLlenas} de ${paso.total}`;
               return paso && paso.M ? String(paso.M.length) : '—';
             }
           },
@@ -2337,10 +2347,12 @@
             etiqueta: 'Vértices libres',
             etiquetaSegun: ({ estructura, paso }) => {
               if (deEnvolvente(estructura)) return 'Perímetro';
+              if (estructura && estructura.parametros.modo === MODOS.TODOS) return 'Núm. de matching';
               return alTerminar(paso) ? 'Núm. de matching' : 'Vértices libres';
             },
             valor: ({ estructura, paso }) => {
               if (deEnvolvente(estructura)) return paso && paso.perimetro ? paso.perimetro : '—';
+              if (paso && paso.representacion) return String(paso.nu);
               if (!paso || !paso.M) return '—';
               if (alTerminar(paso)) return String(paso.nu);
               const grafo = grafoDe(estructura);
@@ -2424,7 +2436,7 @@
         },
         conservarAlFinal: ['metodo', 'objetivo', 'T', 'dentro', 'descartadas', 'tabla', 'total', 'suma', 'propiedades',
           'ramas', 'rango', 'cuerdas', 'nulidad', 'matriz', 'tituloMatriz', 'conceptos', 'fase', 'calculo', 'tituloCalculo',
-          'representacion', 'filasLlenas', 'porVertices'],
+          'representacion', 'filasLlenas', 'porVertices', 'marcasPorFila', 'calculoPorFila', 'mensajePorFila', 'total'],
         nombreArchivo: (estructura) => `expansion-${hallarDe(estructura)}-${objetivoDe(estructura)}-${estructura.parametros.metodo}-${grafoDe(estructura).vertices.length}v`,
         vistaPrevia: (datos) => {
           const lectura = leer(datos.get('aristas'));

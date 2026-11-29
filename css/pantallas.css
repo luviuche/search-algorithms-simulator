@@ -2673,3 +2673,19 @@
   align-items: flex-start;
   gap: var(--espacio-4);
 }
+
+/* Revisar cada fila al terminar (2026-11-28): se pueden pulsar. */
+.matriz-grafo--revisable tr[data-fila] { cursor: pointer; }
+.matriz-grafo--revisable tr[data-fila]:hover th { color: var(--modulo); text-decoration: underline; }
+.matriz-grafo--revisable:focus-visible { outline: 2px solid var(--modulo); outline-offset: 3px; }
+.circuitos-pista {
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+.matriz-grafo__cabecera--extra { padding: 0 6px; font-size: 12.5px; }
+.matriz-grafo__extra {
+  padding: 0 6px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--estado-encontrada-borde);
+}

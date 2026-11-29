@@ -4422,6 +4422,31 @@
       const filas = [...document.querySelectorAll('.conjunto-propiedades tr')].map((tr) => tr.textContent);
       afirmar(filas.some((f) => f.startsWith('Maximalsí')) && filas.some((f) => f.startsWith('Máximono')),
         `{b, d} es maximal y no máximo (${filas.join(' | ')})`);
+
+      // Todos los pareamientos (2026-11-28), y revisar cada uno al terminar.
+      control('editar-configuracion').click();
+      elegir('todos');
+      afirmar(!seVe('pareamiento') && !seVe('caminos'), 'con todos los pareamientos no se escribe M');
+      crear('todos', '1 2\n2 3\n3 4', '');
+      control('siguiente').click();
+      afirmar(emparejadas() === 1, `cada pareamiento se señala en el grafo (${emparejadas()})`);
+      agotarTraza(10);
+      afirmar(!!aviso() && /^4 pareamientos; 1 máximo/.test(aviso().dataset.mensaje), `el resultado es el resumen solo (${aviso() ? aviso().dataset.mensaje : 'sin aviso'})`);
+      const revisable = document.querySelector('.matriz-grafo--revisable');
+      afirmar(Boolean(revisable) && revisable.querySelectorAll('tr[data-fila]').length === 4, 'al terminar, los cuatro, y se pueden revisar');
+      revisable.querySelector('tr[data-fila="3"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      afirmar(emparejadas() === 2 && document.querySelector('.matriz-grafo--revisable .matriz-grafo__cabecera--rango').textContent === 'M₄',
+        `un clic en M₄ dibuja {a, c} (${emparejadas()} aristas)`);
+      afirmar(!!aviso() && aviso().dataset.mensaje.startsWith('M₄ = {a, c}'), `y el aviso dice M₄ (${aviso() ? aviso().dataset.mensaje : 'sin aviso'})`);
+      document.querySelector('.matriz-grafo--revisable').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      afirmar(emparejadas() === 1 && document.querySelector('.matriz-grafo--revisable .matriz-grafo__cabecera--rango').textContent === 'M₃',
+        'y la flecha arriba pasa a M₃');
+      document.querySelector('.matriz-grafo--revisable tr[data-fila="2"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      afirmar(emparejadas() === 0 && !!aviso() && /^4 pareamientos/.test(aviso().dataset.mensaje), 'otro clic en la misma vuelve a la vista final, y al resumen');
+      if (window.innerWidth >= 1240) {
+        const hoja = document.querySelector('.cinta__hoja:not([hidden])');
+        afirmar(hoja.scrollWidth <= hoja.clientWidth + 1, 'la cinta, con los cuatro modos, cabe');
+      }
       document.querySelector('.pantalla-tema__volver').click();
     }
 

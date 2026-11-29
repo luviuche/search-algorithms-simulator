@@ -107,3 +107,31 @@ test('si dos aristas comparten vértice no es pareamiento, y se dice cuáles', (
   assert.equal(final.propiedades[1].valor, null);
   assert.match(final.mensaje, /a y b comparten 1/);
 });
+
+// **Todos los pareamientos** (2026-11-28): de los más chicos a los más
+// grandes, con si es maximal, máximo y perfecto, y al terminar cada uno se
+// puede volver a dibujar (`marcasPorFila`).
+test('todos los pareamientos del camino 1–2–3–4: {a}, {b}, {c} y {a, c}', () => {
+  const camino = CC2.dominio.pareamientos.leerGrafo('1 2\n2 3\n3 4').grafo;
+  const { lista, nu, demasiados } = CC2.dominio.pareamientos.todos(camino);
+  assert.equal(demasiados, false);
+  assert.equal(nu, 2);
+  assert.deepEqual(lista.map((m) => m.aristas.map((a) => a.nombre).join('')), ['a', 'b', 'c', 'ac']);
+  assert.deepEqual(lista.map((m) => [m.maximal, m.maximo, m.perfecto]), [
+    [false, false, false], [true, false, false], [false, false, false], [true, true, true]
+  ]);
+  const pasos = CC2.algoritmos.pareamientos.recorrer(camino, { modo: 'todos' });
+  assert.equal(pasos.length, 1 + 4 + 1);
+  assert.match(pasos[2].mensaje, /M₂ = \{b\}: maximal\./);
+  assert.equal(pasos[5].mensaje, '4 pareamientos; 1 máximo, de ν(G) = 2 aristas, y 1 perfecto.');
+  assert.deepEqual(Object.keys(pasos[5].marcasPorFila[3].marcadas), ['a', 'c']);
+  assert.deepEqual(pasos[5].representacion.extras.map((e) => e.valores[3]), ['sí', 'sí', 'sí']);
+});
+
+test('todos los pareamientos: el triángulo tiene tres, y uno completo de 7 son demasiados', () => {
+  const { pareamientos } = CC2.dominio;
+  assert.equal(pareamientos.todos(pareamientos.leerGrafo('1 2\n2 3\n1 3').grafo).lista.length, 3);
+  const lineas = [];
+  for (let i = 1; i <= 7; i++) for (let j = i + 1; j <= 7; j++) lineas.push(`${i} ${j}`);
+  assert.equal(pareamientos.todos(pareamientos.leerGrafo(lineas.join('\n')).grafo).demasiados, true);
+});
