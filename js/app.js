@@ -1535,7 +1535,8 @@
       mensajeCreacion: (estructura) => {
         const grafo = grafoDeLaEstructura(estructura);
         const tipo = grafo.tipo === dominio.grafo.TIPOS.DIRIGIDO ? ' dirigido' : '';
-        return `Grafo${tipo} creado: ${grafo.vertices.length} vértices, ${grafo.aristas.length} aristas (${grafo.aristas.map((a) => a.nombre).join(', ')}).`;
+        return `Grafo${tipo} creado: ${grafo.vertices.length} vértices, ${grafo.aristas.length} aristas (${grafo.aristas.map((a) => a.nombre).join(', ')})`
+          + (grafo.conPesos ? ', con pesos: no cambian los colores.' : '.');
       },
       detalleReciente: (estructura) => {
         const grafo = grafoDeLaEstructura(estructura);
@@ -1589,7 +1590,10 @@
               : { valido: false, mensaje: `Los colores disponibles (λ) son un entero de 1 a ${dominio.grafo.VERTICES_MAXIMOS}.` };
           }
         },
-        PARAMETRO_ARISTAS
+        // **También ponderado** (pedido del docente, 2026-11-29: que se vea
+        // la ponderación aunque el tema no la use). Los pesos se dibujan y
+        // no cambian el coloreado.
+        { ...PARAMETRO_ARISTAS, grafo: { ...PARAMETRO_ARISTAS.grafo, pesos: true } }
       ],
       casillasRelevantes: () => [],
       describirCasilla: ({ ocupada }) => ({ estado: ocupada ? 'ocupada' : 'vacia' }),

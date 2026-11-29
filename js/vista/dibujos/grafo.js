@@ -265,11 +265,15 @@
           texto.textContent = conNombre ? arista.nombre + (colorArista ? ` ${colorArista}` : '') : arista.peso;
           // El árbol de expansión dice las ramas y las cuerdas por su nombre:
           // va delante del peso, en cursiva como lo escribe el docente.
-          if (config.expansion) {
+          // Y con pesos, los temas que dicen el nombre —coloreado, la
+          // matricial— dicen también el peso (pedido del docente, 2026-11-29:
+          // que se vea la ponderación aunque el tema no la use).
+          if (config.expansion || (conNombre && grafo.conPesos)) {
             texto.textContent = '';
             const nombre = svg('tspan', { class: 'grafo__nombre-en-peso' }, texto);
             nombre.textContent = arista.nombre;
             if (grafo.conPesos) texto.appendChild(document.createTextNode(` ${arista.peso}`));
+            if (conNombre && colorArista) texto.appendChild(document.createTextNode(` ${colorArista}`));
           }
           if (colorArista) texto.classList.add('grafo__nombre--color', `grafo__color--${colorArista}`);
         }
