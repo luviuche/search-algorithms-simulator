@@ -75,7 +75,7 @@
       { etiqueta: 'Colores usados', expresion: letras([...colores.values()]).join(', '), resultado: String(usados) },
       ...(deAristas ? [{ etiqueta: 'Grado máximo Δ', expresion: 'aristas del vértice con más', resultado: String(delta) }] : []),
       { etiqueta: `Con ${minimo.minimo - 1 || 'menos'} no se puede`, expresion: porque.corto, resultado: '' },
-      { etiqueta: simbolo, expresion: 'mínimo de colores', resultado: String(minimo.minimo) }
+      { etiqueta: simbolo, expresion: '', resultado: String(minimo.minimo) }
     ];
     if (usados > minimo.minimo) {
       // El orden se pasó del mínimo: se dice, y se muestra uno con χ colores.

@@ -499,8 +499,9 @@
       if (!paso || !paso.conceptos) return [];
       const c = paso.conceptos;
       const columnas = [];
-      if (c.mostrar.includes('distancia')) columnas.push({ titulo: 'Distancia', ayuda: 'suma', valores: c.distancias });
-      if (c.mostrar.includes('excentricidad')) columnas.push({ titulo: 'Excentr.', ayuda: 'mayor', valores: c.excentricidades });
+      // Sin la regla debajo del título (sin definiciones, 2026-11-28).
+      if (c.mostrar.includes('distancia')) columnas.push({ titulo: 'Distancia', ayuda: '', valores: c.distancias });
+      if (c.mostrar.includes('excentricidad')) columnas.push({ titulo: 'Excentr.', ayuda: '', valores: c.excentricidades });
       return columnas;
     }
 
@@ -1191,7 +1192,10 @@
       for (const p of paso.propiedades) {
         const tr = document.createElement('tr');
         tr.className = p.valor === null ? 'conjunto-propiedades--no-aplica' : p.valor ? 'conjunto-propiedades--si' : 'conjunto-propiedades--no';
-        tr.innerHTML = `<th scope="row">${p.nombre}</th><td class="conjunto-propiedades__marca">${marca(p.valor)}</td><td>${p.detalle}</td>`;
+        // **Sin definiciones** (pedido del docente, 2026-11-28): cuando se
+        // cumple, el «sí» basta —el docente sabe qué es maximal—; cuando no,
+        // el motivo en este grafo, «quedan libres 3».
+        tr.innerHTML = `<th scope="row">${p.nombre}</th><td class="conjunto-propiedades__marca">${marca(p.valor)}</td><td>${p.valor === true ? '' : p.detalle}</td>`;
         tabla.appendChild(tr);
       }
       for (const o of paso.optimos || []) {

@@ -26,15 +26,10 @@
     const pasos = [];
     const titulo = TITULOS[representacion];
     const deCaso = matriz.dirigido && representacion !== REPRESENTACIONES.INCIDENCIA ? `, caso ${matriz.caso}` : '';
-    const ejes = representacion === REPRESENTACIONES.INCIDENCIA
-      ? 'filas los vértices y columnas las aristas'
-      : representacion === REPRESENTACIONES.ADYACENCIA_VERTICES
-        ? 'filas y columnas los vértices'
-        : 'filas y columnas las aristas';
     pasos.push(crearPaso(TIPOS_PASO.CALCULO, {
       representacion: matriz,
       filasLlenas: 0,
-      mensaje: `${titulo}${deCaso}: ${ejes}.`
+      mensaje: `${titulo}${deCaso}.`
     }));
 
     let distintos = 0;
@@ -150,15 +145,15 @@
       if (!matriz.dirigido) {
         return {
           lineas: [
-            { etiqueta: 'Cada columna', expresion: 'una arista toca dos vértices', resultado: 'dos unos' },
+            { etiqueta: 'Cada columna', expresion: '', resultado: 'dos unos' },
             { etiqueta: 'Suma de los grados', expresion: grados.join(' + '), resultado: `${total} = 2 × ${n}` }
           ],
-          mensaje: `Matriz de incidencia completa: cada columna tiene dos unos —cada arista toca dos vértices—, y la suma de los grados es ${total}, el doble de las ${n} aristas.`
+          mensaje: `Matriz de incidencia completa: cada columna tiene dos unos, y la suma de los grados es ${total}, el doble de las ${n} aristas.`
         };
       }
       return {
         lineas: [
-          { etiqueta: 'Cada columna', expresion: 'de dónde sale y a dónde llega', resultado: 'un 1 y un −1' },
+          { etiqueta: 'Cada columna', expresion: '', resultado: 'un 1 y un −1' },
           { etiqueta: 'Cada columna suma', expresion: '1 + (−1)', resultado: '0' }
         ],
         mensaje: 'Matriz de incidencia completa: cada columna tiene un 1, donde la arista sale, y un −1, donde llega.'
@@ -174,16 +169,16 @@
             { etiqueta: 'Simétrica', expresion: 'a_ij = a_ji', resultado: 'sí' },
             { etiqueta: 'Unos en total', expresion: `2 × ${n} aristas`, resultado: String(unos) }
           ],
-          mensaje: `Matriz de adyacencia completa: es simétrica —si i es adyacente a j, j lo es a i—, y tiene ${unos} unos, dos por cada una de las ${n} aristas.`
+          mensaje: `Matriz de adyacencia completa: es simétrica, y tiene ${unos} unos, dos por cada una de las ${n} aristas.`
         };
       }
       if (matriz.caso === 1) {
         return {
           lineas: [
             { etiqueta: 'Simétrica', expresion: 'a_ij = a_ji', resultado: simetrica ? 'sí' : 'no' },
-            { etiqueta: 'Unos en total', expresion: 'uno por arista', resultado: String(unos) }
+            { etiqueta: 'Unos en total', expresion: '', resultado: String(unos) }
           ],
-          mensaje: `Matriz de adyacencia completa: ${simetrica ? 'aquí es simétrica, pero' : 'no es simétrica:'} en un dirigido cada 1 es una arista de la fila a la columna, ${unos} en total.`
+          mensaje: `Matriz de adyacencia completa: ${simetrica ? 'es simétrica' : 'no es simétrica'}, con ${unos} unos, uno por arista.`
         };
       }
       return {

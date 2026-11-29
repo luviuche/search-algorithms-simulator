@@ -148,22 +148,24 @@
 
     // Los valores por vértice van en columnas al final de la matriz; aquí, de
     // dónde salen.
-    lineas.push({ etiqueta: 'Distancia de un vértice', expresion: '', resultado: 'suma de su fila' });
+    // **Los valores y no la regla** (sin definiciones, 2026-11-28): el
+    // docente sabe que la distancia es la suma de la fila.
+    lineas.push({ etiqueta: 'Distancia', expresion: distancias.join(', '), resultado: '' });
     mostrados.push('distancia');
-    anotar(TIPOS_PASO.CALCULO, mostrados, `${resumenFloyd} Distancia de cada vértice (la suma de su fila): ${distancias.join(', ')}.`);
+    anotar(TIPOS_PASO.CALCULO, mostrados, `${resumenFloyd} Distancia de cada vértice: ${distancias.join(', ')}.`);
 
-    lineas.push({ etiqueta: 'Excentricidad', expresion: '', resultado: 'mayor valor de su fila' });
+    lineas.push({ etiqueta: 'Excentricidad', expresion: excentricidades.join(', '), resultado: '' });
     mostrados.push('excentricidad');
-    anotar(TIPOS_PASO.CALCULO, mostrados, `Excentricidad de cada vértice (el mayor valor de su fila): ${excentricidades.join(', ')}.`);
+    anotar(TIPOS_PASO.CALCULO, mostrados, `Excentricidad de cada vértice: ${excentricidades.join(', ')}.`);
 
     lineas.push({ etiqueta: 'Radio', expresion: `mín(${excentricidades.join(', ')})`, resultado: String(radio) });
     mostrados.push('radio');
-    anotar(TIPOS_PASO.CALCULO, mostrados, `Radio: la excentricidad más pequeña, ${radio}.`, { resaltar: { tipo: 'radio', vertices: centro } });
+    anotar(TIPOS_PASO.CALCULO, mostrados, `Radio: ${radio}.`, { resaltar: { tipo: 'radio', vertices: centro } });
 
     lineas.push({ etiqueta: 'Diámetro', expresion: `máx(${excentricidades.join(', ')})`, resultado: String(diametro) });
     mostrados.push('diametro');
     anotar(TIPOS_PASO.CALCULO, mostrados,
-      `Diámetro: la excentricidad más grande, ${diametro}, entre ${parDiametro[0]} y ${parDiametro[1]}.`,
+      `Diámetro: ${diametro}, entre ${parDiametro[0]} y ${parDiametro[1]}.`,
       { resaltar: { tipo: 'diametro', vertices: parDiametro } });
 
     lineas.push({ etiqueta: 'Centro', expresion: `excentricidad = ${radio}`, resultado: conjunto(centro) });
@@ -174,15 +176,15 @@
     const conAristas = inducidas === 0 ? '' : `, con ${inducidas === 1 ? 'la arista que los une' : 'las aristas entre ellos'}`;
     anotar(TIPOS_PASO.CALCULO, mostrados,
       centro.length === 1
-        ? `Centro: el vértice de excentricidad mínima, ${centro[0]}.`
-        : `Centro: los vértices de excentricidad mínima, ${lista(centro)}${conAristas}.`,
+        ? `Centro: ${centro[0]}.`
+        : `Centro: ${lista(centro)}${conAristas}.`,
       { resaltar: { tipo: 'centro', vertices: centro } });
 
     lineas.push({ etiqueta: 'Mediana', expresion: `distancia = ${distanciaMinima}`, resultado: conjunto(mediana) });
     mostrados.push('mediana');
     // El último deja el resumen: es el aviso que se queda al terminar.
     anotar(TIPOS_PASO.CONSTRUIDO, mostrados,
-      `Mediana: ${mediana.length === 1 ? 'el vértice' : 'los vértices'} de distancia mínima, ${lista(mediana)}. `
+      `Mediana: ${lista(mediana)}. `
         + `Radio ${radio}, diámetro ${diametro}, centro ${conjunto(centro)} y mediana ${conjunto(mediana)}.`,
       { resaltar: { tipo: 'mediana', vertices: mediana } });
 

@@ -1438,6 +1438,15 @@ De arriba abajo: cabecera del color del módulo —Inicio, volver al submódulo,
 
 Lo vigilan en el humo `cintaDeCadaTema` —los 19 temas, con cada opción de cada lista, sin desplazarse desde 1240 px y con cada botón explicado—, `panelDeEscribir`, `menuPorNiveles` y `vigilarQueElGrafoQuepa`, que mira todos los pasos.
 
+### 6.14 Sin definiciones (2026-11-28)
+
+**El simulador es para el docente, que ya sabe los conceptos**: en pantalla van los resultados, no las definiciones (pedido del docente; es lo mismo que quitar las descripciones del menú, §4). Lo que sí se dice es **el porqué concreto en ese grafo** cuando algo no se cumple, y lo que hace falta para entender un resultado.
+
+- **Tablas de propiedades** (pareamientos, conjuntos, árbol de expansión): «Maximal sí», sin más; cuando dice «no», el motivo en ese grafo —«quedan libres 3», «le cabe la arista c»—. Lo decide la vista (`crearPropiedades`): el `detalle` del paso solo se escribe si el valor no es `true`.
+- **Panel del cálculo**: los valores y no la regla —«Excentricidad 7, 5, 5, 7, 6» y no «mayor valor de su fila»—; las cuentas se quedan («mín(7, 5, 5, 7, 6) = 5»). Las columnas de conceptos de la matriz ya no llevan «suma» ni «mayor» debajo.
+- **Avisos y bitácora**: lo que se hace y lo que sale —«Este grafo tiene 12 circuitos…», «Radio: 5.»—, sin «Un circuito es…» ni «(la suma de su fila)».
+- **Se queda**: el porqué de un resultado («χ(G) = 3: 1, 2 y 3 son vecinos entre sí»), el método de la aplicación cuando es suyo («se prueban los conjuntos por tamaño») y las explicaciones de la cinta, que solo salen al pasar el mouse.
+
 ### 6.13 El editor de un grafo (2026-11-26)
 
 El docente pidió que un grafo se cree **dando el número de vértices y cada arista de qué vértice a qué vértice va**, y si es ponderado, con sus pesos. El usuario eligió sobre opciones la **tabla con clic en el dibujo**, con el texto de antes como otra forma, y los nombres de los vértices a elegir.

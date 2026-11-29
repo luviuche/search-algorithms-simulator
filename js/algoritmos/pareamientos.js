@@ -62,8 +62,8 @@
     pasos.push(crearPaso(TIPOS_PASO.CALCULO, {
       ...comun(),
       mensaje: M.length
-        ? `Pareamiento inicial: M = ${llaves(M)}. Se busca un camino M-aumentado: alternado, de un vértice libre a otro libre.`
-        : 'Se empieza sin ninguna arista en M. Se busca un camino M-aumentado: alternado, de un vértice libre a otro libre.'
+        ? `Pareamiento inicial: M = ${llaves(M)}. Se busca un camino M-aumentado.`
+        : 'Se empieza sin ninguna arista en M. Se busca un camino M-aumentado.'
     }));
     for (let vuelta = 0; ; vuelta++) {
       const camino = vuelta < escritos.length
@@ -130,7 +130,7 @@
       calculo: [
         { etiqueta: 'Saturados', expresion: llaves(c.saturados), resultado: '', activa: false },
         { etiqueta: 'Libres', expresion: llaves(c.libres), resultado: '', activa: false },
-        { etiqueta: 'ν(G)', expresion: 'número de matching', resultado: String(c.nu), activa: true }
+        { etiqueta: 'ν(G)', expresion: '', resultado: String(c.nu), activa: true }
       ],
       tituloCalculo: 'Conclusión',
       mensaje: !c.esPareamiento

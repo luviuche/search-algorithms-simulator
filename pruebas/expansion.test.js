@@ -206,7 +206,7 @@ test('un camino de cuatro vértices tiene bicentro {2, 3}, y uno de tres, centro
   const par = sobreElArbol('1 2\n2 3\n3 4');
   assert.deepEqual(par.final.conceptos.centro, ['2', '3']);
   assert.equal(par.final.conceptos.esBicentro, true);
-  assert.match(par.pasos[2].mensaje, /Bicentro: .*2 y 3, y la rama b los une/);
+  assert.match(par.pasos[2].mensaje, /Bicentro: 2 y 3, unidos por la rama b/);
   const impar = sobreElArbol('1 2\n2 3');
   assert.deepEqual(impar.final.conceptos.centro, ['2']);
   assert.equal(impar.final.conceptos.esBicentro, false);

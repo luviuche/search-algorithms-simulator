@@ -273,27 +273,26 @@
     };
     const mostrar = ['distancia', 'excentricidad'];
     anotar(TIPOS_PASO.CALCULO, mostrar,
-      { etiqueta: 'Excentricidad', expresion: 'mayor valor de su fila', resultado: '' },
-      'Distancias sobre el árbol: entre dos vértices hay un solo camino, y la distancia es la suma de sus pesos (Floyd da la misma matriz). '
-        + `Excentricidad, el mayor valor de cada fila: ${excentricidades.join(', ')}.`);
+      { etiqueta: 'Excentricidad', expresion: excentricidades.join(', '), resultado: '' },
+      `Distancias sobre el árbol. Excentricidad de cada vértice: ${excentricidades.join(', ')}.`);
     mostrar.push('radio', 'diametro');
     anotar(TIPOS_PASO.CALCULO, mostrar,
       { etiqueta: 'Radio · diámetro', expresion: `mín y máx de ${excentricidades.join(', ')}`, resultado: `${radio} · ${diametro}` },
-      `Radio, la excentricidad más pequeña: ${radio}. Diámetro, la más grande: ${diametro}, entre ${parDiametro[0]} y ${parDiametro[1]}.`,
+      `Radio: ${radio}. Diámetro: ${diametro}, entre ${parDiametro[0]} y ${parDiametro[1]}.`,
       { resaltar: { tipo: 'diametro', vertices: parDiametro }, caminoDiametro: nombres(caminoDiametro) });
     mostrar.push('centro');
     anotar(TIPOS_PASO.CALCULO, mostrar,
       { etiqueta: nombreCentro, expresion: `excentricidad = ${radio}`, resultado: llaves(centro) },
       esBicentro
-        ? `Bicentro: dos vértices tienen la excentricidad mínima, ${lista(centro)}, y la rama ${union.nombre} los une.`
+        ? `Bicentro: ${lista(centro)}, unidos por la rama ${union.nombre}.`
         : centro.length === 1
-          ? `Centro: un solo vértice tiene la excentricidad mínima, ${centro[0]}. No hay bicentro.`
-          : `Centro: ${lista(centro)} tienen la excentricidad mínima. Son más de dos por las aristas de peso 0, así que no hay bicentro.`,
+          ? `Centro: ${centro[0]}. No hay bicentro.`
+          : `Centro: ${lista(centro)}. Son más de dos por las aristas de peso 0, así que no hay bicentro.`,
       { resaltar: { tipo: 'centro', vertices: centro } });
     mostrar.push('mediana');
     anotar(TIPOS_PASO.CONSTRUIDO, mostrar,
       { etiqueta: 'Mediana', expresion: `distancia = ${distanciaMinima}`, resultado: llaves(mediana) },
-      `Mediana: ${mediana.length === 1 ? 'el vértice' : 'los vértices'} de distancia mínima, ${lista(mediana)}. `
+      `Mediana: ${lista(mediana)}. `
         + `Sobre el árbol: radio ${radio}, diámetro ${diametro}, ${nombreCentro.toLowerCase()} ${llaves(centro)} y mediana ${llaves(mediana)}.`,
       { resaltar: { tipo: 'mediana', vertices: mediana } });
     return pasos;
@@ -353,7 +352,7 @@
     const r = circuitos.matriz(grafo, filas, { titulo: 'Matriz de circuitos' });
     return pasosDeFilas({
       grafo, lista: filas, r, fase: 'circuitos', tituloCalculo: 'Circuitos',
-      intro: `Un circuito es un camino cerrado que no repite vértices. Este grafo tiene ${filas.length}, y se recorren de los más cortos a los más largos. Cada uno es una fila de la matriz de circuitos: 1 en las aristas que tiene, 0 en las demás.`,
+      intro: `Este grafo tiene ${filas.length} circuitos, de los más cortos a los más largos; cada uno es una fila de la matriz.`,
       cada: (c) => ({
         marcas: {
           estados: Object.fromEntries(c.vertices.map((v) => [v, 'encontrada'])),
@@ -374,7 +373,7 @@
     const r = circuitos.matriz(grafo, filas, { titulo: 'Matriz de conjuntos de corte' });
     return pasosDeFilas({
       grafo, lista: filas, r, fase: 'cortes', tituloCalculo: 'Conjuntos de corte',
-      intro: `Un conjunto de corte es un conjunto mínimo de aristas que, al quitarlas, deja el grafo en dos partes. Mínimo: si se devuelve cualquiera de ellas, vuelve a ser conexo. Este grafo tiene ${filas.length}, de los más chicos a los más grandes; cada uno es una fila de la matriz.`,
+      intro: `Este grafo tiene ${filas.length} conjuntos de corte, de los más chicos a los más grandes; cada uno es una fila de la matriz.`,
       cada: (c) => ({
         marcas: {
           estados: Object.fromEntries([...c.lado.map((v) => [v, 'encontrada']), ...c.otro.map((v) => [v, 'rango'])]),
