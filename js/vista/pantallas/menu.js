@@ -20,7 +20,13 @@
   // el dibujo de lo que se estudia, el nombre y, si lleva algo dentro, qué. Sin
   // descripciones: el dibujo ya explica (pedido del usuario). Ningún nodo
   // lleva número ni la palabra «módulo» (CLAUDE.md 2).
-  function crearBloque(nodo, { modulo, grande, alPulsar }) {
+  //
+  // **El nombre va arriba** (pedido del docente, 2026-11-28: se lee de arriba
+  // hacia abajo), y debajo las etiquetas: los submódulos o temas que trae, o
+  // —en un tema— **lo que se puede hacer en él** (`queHace`), con borde y no
+  // rellenas, para que no se lean como lugares a los que entrar. Variante A de
+  // la maqueta `maquetas/menu-etiquetas.html`, elegida por el usuario.
+  function crearBloque(nodo, { modulo, grande, alPulsar, queHace }) {
     const boton = document.createElement('button');
     boton.type = 'button';
     boton.className = 'bloque-menu' + (grande ? ' bloque-menu--grande' : '');
@@ -42,18 +48,30 @@
     nombre.textContent = nodo.titulo;
     titulo.append(nombre, crearIcono('entrar'));
     texto.appendChild(titulo);
+    const acciones = nodo.hijos ? [] : (queHace ? queHace(nodo) : []);
+    const fichas = document.createElement('span');
+    fichas.className = 'bloque-menu__fichas';
     if (nodo.hijos) {
-      const fichas = document.createElement('span');
-      fichas.className = 'bloque-menu__fichas';
       for (const hijo of hijosDe(nodo)) {
         const ficha = document.createElement('span');
         ficha.className = 'ficha';
         ficha.textContent = hijo.corto || hijo.titulo;
         fichas.appendChild(ficha);
       }
-      texto.appendChild(fichas);
+    } else if (acciones.length) {
+      fichas.classList.add('bloque-menu__fichas--acciones');
+      fichas.dataset.acciones = JSON.stringify(acciones);
+      fichas.setAttribute('aria-label', `Se puede: ${acciones.join(', ')}`);
+      // Todas de entrada; el recorte a un renglón espera a poder medir.
+      for (const texto of acciones) {
+        const ficha = document.createElement('span');
+        ficha.className = 'ficha ficha--accion';
+        ficha.textContent = texto;
+        fichas.appendChild(ficha);
+      }
     }
-    boton.append(dibujo, texto);
+    if (fichas.childElementCount || acciones.length) texto.appendChild(fichas);
+    boton.append(texto, dibujo);
     const recorrer = () => miniaturas.recorrer(miniatura);
     boton.addEventListener('mouseenter', recorrer);
     boton.addEventListener('focus', () => { if (boton.matches(':focus-visible')) recorrer(); });
@@ -216,7 +234,43 @@
   // **El menú se recorre por niveles** (2026-11-25): el inicio con los dos
   // módulos, sus submódulos y sus temas. `ruta` son los ids de las categorías
   // abiertas; una que no exista se corta ahí.
-  function crearPantallaMenu({ catalogo, ruta, recientes, alSeleccionarTema, alNavegar, alAbrirReciente }) {
+  // **Lo que se puede hacer va en un renglón** (2026-11-28): si una etiqueta
+  // pasara al siguiente, el bloque crecería y los de la misma fila quedarían
+  // con dibujos de distinto tamaño. Las que no caben se cuentan, «+3 más», y
+  // el nombre completo de todas queda en la explicación del botón.
+  function acciones(fichas) {
+    const todas = JSON.parse(fichas.dataset.acciones);
+    const poner = (cuantas) => {
+      fichas.innerHTML = '';
+      for (const texto of todas.slice(0, cuantas)) {
+        const ficha = document.createElement('span');
+        ficha.className = 'ficha ficha--accion';
+        ficha.textContent = texto;
+        fichas.appendChild(ficha);
+      }
+      if (cuantas < todas.length) {
+        const mas = document.createElement('span');
+        mas.className = 'ficha ficha--accion ficha--mas';
+        mas.textContent = `+${todas.length - cuantas} más`;
+        fichas.appendChild(mas);
+      }
+    };
+    const enUnRenglon = () => {
+      const hijos = [...fichas.children];
+      return hijos.every((ficha) => ficha.offsetTop === hijos[0].offsetTop);
+    };
+    let cuantas = todas.length;
+    poner(cuantas);
+    while (cuantas > 1 && !enUnRenglon()) poner(--cuantas);
+    fichas.closest('.bloque-menu').title = todas.join(' · ');
+  }
+
+  function recortarAcciones(pantalla) {
+    if (!pantalla.isConnected) return;
+    for (const fichas of pantalla.querySelectorAll('.bloque-menu__fichas--acciones')) acciones(fichas);
+  }
+
+  function crearPantallaMenu({ catalogo, ruta, recientes, alSeleccionarTema, alNavegar, alAbrirReciente, queHace }) {
     const categorias = [];
     let nivel = catalogo;
     for (const id of ruta) {
@@ -268,6 +322,7 @@
       bloques.appendChild(crearBloque(nodo, {
         modulo: actual ? modulo : nodo.id,
         grande: visibles.length === 2,
+        queHace,
         alPulsar: (pulsado) => (pulsado.hijos ? alNavegar(ids(categorias.concat(pulsado))) : alSeleccionarTema(pulsado))
       }));
     }
@@ -278,12 +333,16 @@
     // Se escala al montarse y cada vez que cambia la ventana; el oyente se
     // retira solo cuando el menú ya no está en la página.
     escalarAlaVentana(pantalla);
+    // Las etiquetas se recortan ya en la página, que es cuando se pueden
+    // medir; y otra vez si cambia la ventana, que cambia el ancho del bloque.
+    requestAnimationFrame(() => recortarAcciones(pantalla));
     const alCambiarVentana = () => {
       if (!pantalla.isConnected) {
         window.removeEventListener('resize', alCambiarVentana);
         return;
       }
       escalarAlaVentana(pantalla);
+      recortarAcciones(pantalla);
     };
     window.addEventListener('resize', alCambiarVentana);
     return pantalla;
@@ -292,5 +351,5 @@
   window.CC2 = window.CC2 || {};
   window.CC2.vista = window.CC2.vista || {};
   window.CC2.vista.pantallas = window.CC2.vista.pantallas || {};
-  window.CC2.vista.pantallas.menu = { crearPantallaMenu };
+  window.CC2.vista.pantallas.menu = { crearPantallaMenu, recortarAcciones };
 })();

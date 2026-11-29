@@ -3067,6 +3067,21 @@
       };
       recorrer();
       afirmar(malos.length === 0, `los bloques llevan dibujo y caben (${malos.join(' · ') || 'todos'})`);
+      // El nombre arriba y lo que se hace en cada tema, en un renglón
+      // (pedido del docente, 2026-11-28).
+      const deOperaciones = () => {
+        document.querySelector('.bloque-menu[data-nodo="grafos"]').click();
+        document.querySelector('.bloque-menu[data-nodo="operaciones"]').click();
+        window.CC2.vista.pantallas.menu.recortarAcciones(document.querySelector('.pantalla-menu-app'));
+        return document.querySelector('.bloque-menu[data-nodo="grafos-operaciones"]');
+      };
+      const entre = deOperaciones();
+      const arriba = entre.querySelector('.bloque-menu__texto').getBoundingClientRect().bottom <= entre.querySelector('.bloque-menu__dibujo').getBoundingClientRect().top + 1;
+      const fichas = [...entre.querySelectorAll('.ficha--accion')];
+      const unRenglon = fichas.every((f) => f.offsetTop === fichas[0].offsetTop);
+      afirmar(arriba && fichas.length > 1 && unRenglon && /^\+\d+ más$/.test(fichas[fichas.length - 1].textContent) && fichas[0].textContent === 'Unión',
+        `el nombre arriba, y lo que se hace en un renglón (${fichas.map((f) => f.textContent).join(', ')})`);
+      document.querySelector('.migas__nivel').click();
       afirmar(paginas === 9 && temas.length === 19 && new Set(temas).size === 19, `nueve páginas y los diecinueve temas (${paginas} y ${temas.length})`);
       afirmar(!temas.some((nombre) => /Euler|isomorfismo|corte/.test(nombre)), 'los temas sin construir no se muestran');
       afirmar(nombres().join(' | ') === 'Búsquedas | Grafos', 'y se vuelve al inicio por donde se vino');

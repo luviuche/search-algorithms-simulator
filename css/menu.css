@@ -129,24 +129,35 @@
 }
 
 /* ── Los bloques ── */
+/* **Con un tamaño máximo, y centrados en el alto que queda** (pedido del
+   docente, 2026-11-28: «un poco más pequeños»). En el navegador se ajustan a lo
+   que hay; en pantalla completa —1920 × 1080, más alta que la referencia— no
+   crecen más, y lo que sobra se reparte arriba y abajo en vez de quedar todo
+   al fondo (visto por el usuario). */
 .menu__bloques {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
+  max-height: var(--alto-bloques, 430px);
+  margin-block: auto;
   display: grid;
   gap: 18px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* El dibujo se queda con lo que sobra; los textos de una fila miden lo
-     mismo, y así los dibujos quedan alineados. */
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* El nombre arriba (pedido del docente, 2026-11-28) y el dibujo con lo que
+     sobra; los textos de una fila miden lo mismo, y así los dibujos quedan
+     alineados. */
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(100%, 1140px);
+  align-self: center;
 }
 
 .menu__bloques--3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-height: 400px;
+  --alto-bloques: 390px;
 }
 
 .menu__bloques--4 {
   grid-template-rows: repeat(2, minmax(0, 1fr));
+  --alto-bloques: 480px;
 }
 
 .bloque-menu {
@@ -190,8 +201,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-2);
-  padding: 14px 18px 16px;
-  border-top: 5px solid var(--modulo);
+  padding: 14px 18px 12px;
+  border-bottom: 5px solid var(--modulo);
 }
 
 .bloque-menu__titulo {
@@ -223,18 +234,15 @@
   height: 26px;
 }
 
+/* Cuatro, de a dos: también el nombre arriba y el dibujo debajo. Hasta el
+   2026-11-28 el dibujo iba a la izquierda y el nombre a su lado. */
 .menu__bloques--4 .bloque-menu {
   grid-row: auto;
-  grid-template-rows: 1fr;
-  grid-template-columns: 57% 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 .menu__bloques--4 .bloque-menu__texto {
-  justify-content: center;
-  gap: var(--espacio-3);
-  padding: 18px 18px 18px 20px;
-  border-top: 0;
-  border-left: 5px solid var(--modulo);
+  padding: 12px 16px 10px;
 }
 
 .menu__bloques--4 .bloque-menu__titulo {
@@ -253,6 +261,26 @@
   background: var(--modulo-ficha);
   font-size: 15px;
   white-space: nowrap;
+}
+
+/* Lo que se hace en un tema: con borde y no rellena, para que no se lea como
+   un lugar al que entrar; y en un renglón (`acciones`, menu.js). */
+.bloque-menu__fichas--acciones {
+  flex-wrap: wrap;
+  max-height: 31px;
+  overflow: hidden;
+}
+
+.ficha--accion {
+  padding: 3px 9px;
+  border: 1.5px solid var(--modulo-ficha);
+  background: var(--superficie);
+  font-size: 14px;
+}
+
+.ficha--mas {
+  border-style: dashed;
+  color: var(--tinta-suave);
 }
 
 /* ── Recientes ── */

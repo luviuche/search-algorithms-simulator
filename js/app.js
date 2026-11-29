@@ -2877,6 +2877,41 @@
 
   // El menú se recorre por niveles (2026-11-25): `ruta` son los ids de las
   // categorías abiertas, y vacía es el inicio.
+  // **Lo que se puede hacer en cada tema**, para sus etiquetas en el menú
+  // (2026-11-28): las opciones de la galería de su cinta que dicen qué se
+  // hace, así el menú y la pantalla de trabajo dicen siempre lo mismo. Los
+  // temas sin esa galería lo dicen a mano.
+  const QUE_HACE = {
+    secuencial: ['Insertar', 'Buscar', 'Eliminar', 'Llenado automático'],
+    binaria: ['Insertar', 'Buscar', 'Eliminar', 'Llenado automático'],
+    'arbol-digital': ['Insertar palabra', 'Buscar', 'Eliminar'],
+    residuos: ['Insertar palabra', 'Buscar', 'Eliminar'],
+    'residuos-multiples': ['Insertar palabra', 'Buscar', 'Eliminar'],
+    huffman: ['Árbol de una palabra', 'Tabla de códigos'],
+    'secuencial-externa': ['Insertar', 'Buscar', 'Eliminar'],
+    'binaria-externa': ['Insertar', 'Buscar', 'Eliminar'],
+    cubetas: ['Insertar', 'Buscar', 'Eliminar', 'Expansión', 'Reducción'],
+    hash: ['funcion'],
+    indices: ['tipo', 'niveles'],
+    floyd: ['algoritmo'],
+    representacion: ['representacion'],
+    coloreado: ['modo'],
+    operaciones: ['operacion'],
+    transformaciones: ['operacion'],
+    conjuntos: ['modo'],
+    pareamientos: ['modo'],
+    expansion: ['hallar']
+  };
+  function queHace(nodo) {
+    const tema = TEMAS[nodo.tema];
+    const lista = QUE_HACE[nodo.tema] || [];
+    if (!tema) return lista;
+    return lista.flatMap((cosa) => {
+      const parametro = (tema.parametros || []).find((p) => p.nombre === cosa && p.opciones);
+      return parametro ? parametro.opciones.map((o) => o.corta || o.etiqueta) : [cosa];
+    });
+  }
+
   function mostrarMenu(ruta = []) {
     elementosDomMenu = { alertas: document.createElement('div') };
 
@@ -2886,7 +2921,8 @@
       recientes: persistencia.recientes.obtener(),
       alSeleccionarTema: mostrarTema,
       alNavegar: navegar,
-      alAbrirReciente: abrirReciente
+      alAbrirReciente: abrirReciente,
+      queHace
     });
 
     pantalla.dataset.ruta = ruta.join('/');
