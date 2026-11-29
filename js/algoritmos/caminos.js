@@ -119,7 +119,9 @@
   }
 
   // El cierre de los dos: la ruta en verde y su distancia.
-  function cierre({ grafo, comun, inicio, fin, predecesores, distancias, estados, mensajeInicial }) {
+  // `yaDicho`: el mensaje inicial ya dice que no se llega al destino, y no
+  // se repite (revisión de los temas, 2026-11-29).
+  function cierre({ grafo, comun, inicio, fin, predecesores, distancias, estados, mensajeInicial, yaDicho = false }) {
     const camino = caminos.ruta(predecesores, inicio, fin);
     const marcadas = {};
     const verdes = { ...estados };
@@ -143,7 +145,7 @@
         : { etiqueta: 'Ruta', expresion: `${inicio} → ${fin}`, resultado: 'no hay', activa: true }],
       mensaje: camino
         ? `${mensajeInicial} De ${inicio} a ${fin} el camino mínimo es ${flechas(camino)}, con distancia ${valor(distancias[fin])}.`
-        : `${mensajeInicial} De ${inicio} no se llega a ${fin}: no hay camino.`
+        : yaDicho ? mensajeInicial : `${mensajeInicial} De ${inicio} no se llega a ${fin}: no hay camino.`
     });
   }
 
@@ -273,9 +275,14 @@
     };
     pasos.push(cierre({
       grafo, comun: base, inicio, fin, predecesores, distancias, estados: base.estados,
-      mensajeInicial: sinLlegar.length
-        ? `Dijkstra terminado: a ${sinLlegar.join(', ')} no se llega desde ${inicio}.`
-        : 'Dijkstra terminado: todas las etiquetas son permanentes.'
+      yaDicho: sinLlegar.includes(fin),
+      mensajeInicial: !sinLlegar.length
+        ? 'Dijkstra terminado: todas las etiquetas son permanentes.'
+        : !sinLlegar.includes(fin)
+          ? `Dijkstra terminado: a ${sinLlegar.join(', ')} no se llega desde ${inicio}.`
+          : sinLlegar.length === 1
+            ? `Dijkstra terminado: de ${inicio} no se llega a ${fin}, así que no hay camino.`
+            : `Dijkstra terminado: de ${inicio} no se llega a ${sinLlegar.join(', ')}, así que no hay camino a ${fin}.`
     }));
     return pasos;
   }

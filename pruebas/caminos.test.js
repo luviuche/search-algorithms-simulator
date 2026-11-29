@@ -65,7 +65,7 @@ test('Dijkstra acepta ciclos y no dirigidos; lo que no se alcanza se dice', () =
   assert.equal(ultimo(conCiclo).distancia, 7);
   const alReves = recorrer(leer('0 1 1\n1 2 1\n2 0 1\n2 3 5'), { algoritmo: ALGORITMOS.DIJKSTRA, inicio: '3', fin: '0' });
   assert.equal(ultimo(alReves).ruta, null);
-  assert.match(ultimo(alReves).mensaje, /De 3 no se llega a 0/);
+  assert.equal(ultimo(alReves).mensaje, 'Dijkstra terminado: de 3 no se llega a 0, 1, 2, así que no hay camino a 0.', 'sin repetirlo');
   const noDirigido = recorrer(leer('A B 4\nB C 1', TIPOS.NO_DIRIGIDO), { algoritmo: ALGORITMOS.DIJKSTRA, inicio: 'C', fin: 'A' });
   assert.deepEqual(ultimo(noDirigido).ruta, ['C', 'B', 'A']);
   assert.equal(ultimo(noDirigido).distancia, 5);

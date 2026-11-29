@@ -353,7 +353,7 @@
           { etiqueta: p.nombre, expresion: coordenadas(p), resultado: '', activa: false },
           { etiqueta: 'Se ven', expresion: bordes.map((b) => `${b.a.nombre}–${b.b.nombre}`).join(', '), resultado: String(bordes.length), activa: true }
         ],
-        mensaje: `${p.nombre} ${coordenadas(p)} está fuera. Desde él se ven ${bordes.length === 1 ? 'el borde' : 'los bordes'} ${enLista(bordes.map((b) => `${b.a.nombre}–${b.b.nombre}`))}`
+        mensaje: `${p.nombre} ${coordenadas(p)} está fuera. Desde él ${bordes.length === 1 ? 'se ve el borde' : 'se ven los bordes'} ${enLista(bordes.map((b) => `${b.a.nombre}–${b.b.nombre}`))}`
           + (borrados.length ? `: ${enLista(nombres(borrados))} ${borrados.length === 1 ? 'se borra' : 'se borran'}.` : '.')
       });
       // Insertar p entre hu y hl.
