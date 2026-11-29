@@ -44,13 +44,15 @@
   //   circuitos · cortes     todos los del grafo, sin árbol
   //   fundamentales          el árbol en un paso, y uno por cuerda
   //   cortes-fundamentales   el árbol en un paso, y uno por rama
+  //   distancia              el árbol en un paso, y de él a otro árbol escrito,
+  //                          una transformación elemental por paso
   const HALLAR = Object.freeze({
     ARBOL: 'arbol', CENTRO: 'centro', CIRCUITOS: 'circuitos', FUNDAMENTALES: 'fundamentales',
-    CORTES: 'cortes', CORTES_FUNDAMENTALES: 'cortes-fundamentales'
+    CORTES: 'cortes', CORTES_FUNDAMENTALES: 'cortes-fundamentales', DISTANCIA: 'distancia'
   });
   const conArbol = (hallar) => ![HALLAR.CIRCUITOS, HALLAR.CORTES].includes(hallar);
 
-  function recorrer(grafo, { metodo, inicio, arbol = [], objetivo = OBJETIVOS.MINIMO, hallar = HALLAR.ARBOL }) {
+  function recorrer(grafo, { metodo, inicio, arbol = [], otro = [], objetivo = OBJETIVOS.MINIMO, hallar = HALLAR.ARBOL }) {
     if (hallar === HALLAR.CIRCUITOS) return pasosDeCircuitos(grafo);
     if (hallar === HALLAR.CORTES) return pasosDeCortes(grafo);
     const pasos = metodo === METODOS.DADO ? pasosDelArbolDado(grafo, arbol, objetivo)
@@ -63,6 +65,10 @@
     const resumen = pasoDelArbolHecho(grafo, T, delArbol, metodo, hallar);
     if (hallar === HALLAR.CENTRO) return [resumen, ...pasos.filter((p) => p.fase === 'centro')];
     if (hallar === HALLAR.FUNDAMENTALES) return [resumen, ...pasosDeFundamentales(grafo, T)];
+    if (hallar === HALLAR.DISTANCIA) {
+      const T2 = grafo.aristas.filter((a) => otro.includes(a.nombre));
+      return [resumen, ...pasosDeDistancia(grafo, T, T2)];
+    }
     return [resumen, ...pasosDeCortesFundamentales(grafo, T)];
   }
 
@@ -308,7 +314,8 @@
     const porque = {
       [HALLAR.CENTRO]: 'Sobre él se buscan el centro y la mediana.',
       [HALLAR.FUNDAMENTALES]: `Hay un circuito fundamental por cuerda: ${nulidad}, la nulidad.`,
-      [HALLAR.CORTES_FUNDAMENTALES]: `Hay un corte fundamental por rama: ${rango}, el rango.`
+      [HALLAR.CORTES_FUNDAMENTALES]: `Hay un corte fundamental por rama: ${rango}, el rango.`,
+      [HALLAR.DISTANCIA]: 'Es T₁, el árbol del que se parte.'
     }[hallar];
     return crearPaso(TIPOS_PASO.CALCULO, {
       ...delArbol, fase: 'arbol', ramas: nombres(ramas), rango, cuerdas: nombres(cuerdas), nulidad, tabla: [], propiedades: null,
@@ -471,5 +478,108 @@
     }).slice(1);
   }
 
-  window.CC2.algoritmos.expansion = { recorrer, HALLAR, conArbol };
+  // ── Distancia entre dos árboles (2026-11-29) ─────────────────────────────
+  // Sin material del docente; la pidió él. Como Deo (Graph Theory, §3-7):
+  // d(T₁, T₂) es cuántas aristas tiene T₁ que no tiene T₂, y es también
+  // cuántas transformaciones elementales hacen falta para pasar de uno al
+  // otro: entra una cuerda, cierra su circuito fundamental, y sale una rama
+  // de ese circuito. Como trabaja el docente: una matriz de 0 y 1, una fila
+  // por árbol, de T₁ a T₂, cada una señalada en el grafo; y el porqué de cada
+  // cambio, sin definiciones.
+  const PRIMAS = ['', '′', '″', '‴', '⁗'];
+  const SUPERINDICES = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const nombreIntermedio = (i) => (i < PRIMAS.length
+    ? `T₁${PRIMAS[i]}`
+    : `T₁⁽${String(i).split('').map((c) => SUPERINDICES[Number(c)]).join('')}⁾`);
+
+  function transformaciones(grafo, T1, T2) {
+    const entran = grafo.aristas.filter((a) => T2.includes(a) && !T1.includes(a));
+    const salen = grafo.aristas.filter((a) => T1.includes(a) && !T2.includes(a));
+    const arboles = [{ nombre: 'T₁', aristas: grafo.aristas.filter((a) => T1.includes(a)) }];
+    let actual = arboles[0].aristas;
+    entran.forEach((e, i) => {
+      // El circuito que la que entra cierra con el árbol de ahora; sale la
+      // primera de él que no está en T₂. Siempre hay una: si el resto del
+      // circuito estuviera todo en T₂, T₂ tendría un ciclo.
+      const circuito = circuitos.circuitosFundamentales(grafo, actual).find((c) => c.cuerda === e);
+      const f = grafo.aristas.find((a) => circuito.camino.includes(a) && !T2.includes(a));
+      actual = grafo.aristas.filter((a) => (actual.includes(a) && a !== f) || a === e);
+      arboles.push({
+        nombre: i === entran.length - 1 ? 'T₂' : nombreIntermedio(i + 1),
+        aristas: actual, entra: e, sale: f, circuito
+      });
+    });
+    return { arboles, entran, salen };
+  }
+
+  function pasosDeDistancia(grafo, T1, T2) {
+    const { arboles, entran, salen } = transformaciones(grafo, T1, T2);
+    const d = entran.length;
+    const { rango: r, nulidad: mu } = expansion.ramasYCuerdas(grafo, T1);
+    const comunes = grafo.aristas.filter((a) => T1.includes(a) && T2.includes(a));
+    const matriz = circuitos.matriz(grafo, arboles, { titulo: 'De T₁ a T₂, un árbol por fila' });
+    matriz.extras = [
+      { etiqueta: 'Entra', valores: arboles.map((t) => (t.entra ? t.entra.nombre : '')) },
+      { etiqueta: 'Sale', valores: arboles.map((t) => (t.sale ? t.sale.nombre : '')) }
+    ];
+    matriz.sinEstructura = true;
+    const marcar = (lista, estado) => lista.map((a) => [a.nombre, estado]);
+    const pasos = pasosDeFilas({
+      grafo, lista: arboles, r: matriz, fase: 'distancia', tituloCalculo: 'Distancia entre árboles',
+      intro: d === 0
+        ? `T₂ = ${llaves(nombres(T2))} es el mismo árbol que T₁.`
+        : `T₂ = ${llaves(nombres(T2))}. ${comunes.length ? `Comparten ${llaves(nombres(comunes))}` : 'No comparten ninguna arista'}; T₁ tiene ${llaves(nombres(salen))}, que T₂ no, y T₂ tiene ${llaves(nombres(entran))}, que T₁ no. `
+          + `Cada fila es un árbol, y de una a la siguiente cambia una arista.`,
+      cada: (t) => {
+        if (!t.entra) {
+          return {
+            marcas: { estados: {}, marcadas: Object.fromEntries([...marcar(t.aristas, 'emparejada'), ...marcar(entran, 'cuerda')]) },
+            calculo: [{ etiqueta: 'T₁', expresion: llaves(nombres(t.aristas)), resultado: String(t.aristas.length), activa: true }],
+            mensaje: d
+              ? `T₁ = ${llaves(nombres(t.aristas))}. De sus cuerdas, ${conComas(entran)} ${d === 1 ? 'es rama' : 'son ramas'} de T₂.`
+              : `T₁ = ${llaves(nombres(t.aristas))}.`
+          };
+        }
+        const { circuito, entra, sale } = t;
+        return {
+          marcas: {
+            estados: Object.fromEntries(circuito.vertices.map((v) => [v, 'encontrada'])),
+            marcadas: Object.fromEntries([
+              ...marcar(t.aristas.filter((a) => a !== entra), 'emparejada'),
+              [sale.nombre, 'cuerda'],
+              [entra.nombre, 'evaluacion']
+            ])
+          },
+          calculo: [
+            { etiqueta: 'Entra', expresion: etiqueta(entra), resultado: entra.nombre, activa: false },
+            { etiqueta: 'Circuito', expresion: llaves(nombres(circuito.aristas)), resultado: '', activa: false },
+            { etiqueta: 'Sale', expresion: `${etiqueta(sale)}, no está en T₂`, resultado: sale.nombre, activa: false },
+            { etiqueta: t.nombre, expresion: llaves(nombres(t.aristas)), resultado: String(t.aristas.length), activa: true }
+          ],
+          mensaje: `${t.nombre}: entra ${entra.nombre}, que con el árbol cierra el circuito ${llaves(nombres(circuito.aristas))}; `
+            + `sale ${sale.nombre}, la de ese circuito que no está en T₂. Queda ${llaves(nombres(t.aristas))}.`
+        };
+      },
+      cierre: d === 0
+        ? 'd(T₁, T₂) = 0: son el mismo árbol.'
+        : `d(T₁, T₂) = ${d}: difieren en ${d} ${d === 1 ? 'arista' : 'aristas'}, ${llaves(nombres(salen))} por ${llaves(nombres(entran))}, y con ${d} ${d === 1 ? 'transformación elemental' : 'transformaciones elementales'} se pasa de T₁ a T₂. `
+          + `En este grafo dos árboles no pueden estar a más de min(r, μ) = min(${r}, ${mu}) = ${Math.min(r, mu)}.`
+    });
+    // El resumen dice la distancia, no cuántas filas hay.
+    const ultimo = pasos[pasos.length - 1];
+    ultimo.calculo = [
+      { etiqueta: 'T₁ − T₂', expresion: llaves(nombres(salen)), resultado: String(d), activa: false },
+      { etiqueta: 'T₂ − T₁', expresion: llaves(nombres(entran)), resultado: String(d), activa: false },
+      { etiqueta: 'd(T₁, T₂)', expresion: `máximo posible ${Math.min(r, mu)}`, resultado: String(d), activa: true }
+    ];
+    ultimo.distancia = d;
+    // El primer paso compara los dos árboles en el grafo.
+    pasos[0].marcas = {
+      estados: {},
+      marcadas: Object.fromEntries([...marcar(comunes, 'emparejada'), ...marcar(salen, 'cuerda'), ...marcar(entran, 'evaluacion')])
+    };
+    return pasos;
+  }
+
+  window.CC2.algoritmos.expansion = { recorrer, HALLAR, conArbol, transformaciones };
 })();

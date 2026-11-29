@@ -285,3 +285,46 @@ test('el taller del usuario: Kruskal, ramas, rango, cuerdas y nulidad', () => {
   assert.deepEqual(cuerdas.cuerdas, ['cd', 'de', 'cb', 'ad']);
   assert.match(cuerdas.mensaje, /de peso 27\. Nulidad = m − n \+ k = 8 − 5 \+ 1 = 4/);
 });
+
+// **Distancia entre dos árboles** (2026-11-29, como Deo): cuántas aristas
+// tiene T₁ que no tiene T₂, y una transformación elemental por cada una.
+test('distancia entre árboles: el taller, de Kruskal a otro árbol', () => {
+  const { recorrer, HALLAR, transformaciones } = CC2.algoritmos.expansion;
+  const G = CC2.dominio.expansion.leerGrafo('a b 2\nb d 2\nb e 3\na c 4\nc d 5\nd e 7\nc b 7\na d 8').grafo;
+  const pasos = recorrer(G, { metodo: 'kruskal', hallar: HALLAR.DISTANCIA, otro: ['ab', 'bd', 'de', 'cb'] });
+  const fin = pasos[pasos.length - 1];
+  assert.equal(fin.distancia, 2);
+  assert.deepEqual(fin.representacion.valores.map((v) => v.join('')), ['11110000', '11010100', '11000110']);
+  assert.deepEqual(fin.representacion.extras.map((e) => e.valores.join(',')), [',de,cb', ',be,ac']);
+  assert.match(pasos[3].mensaje, /entra de, que con el árbol cierra el circuito \{bd, be, de\}; sale be/);
+  // Sin aristas en común, la distancia llega al máximo: min(r, μ) = 4.
+  const lejos = recorrer(G, { metodo: 'kruskal', hallar: HALLAR.DISTANCIA, otro: ['ad', 'cd', 'de', 'cb'] });
+  assert.equal(lejos[lejos.length - 1].distancia, 4);
+  assert.match(lejos[1].mensaje, /No comparten ninguna arista/);
+  // El mismo árbol: 0.
+  const igual = recorrer(G, { metodo: 'kruskal', hallar: HALLAR.DISTANCIA, otro: ['ab', 'bd', 'be', 'ac'] });
+  assert.equal(igual[igual.length - 1].distancia, 0);
+  // Al azar: cada fila es un árbol, cambia una arista y se llega a T₂.
+  const todos = [];
+  const elegir = (desde, va) => {
+    if (va.length === G.vertices.length - 1) { if (CC2.dominio.expansion.leerArbol(va.map((a) => a.nombre).join(' '), G).valido) todos.push(va); return; }
+    for (let i = desde; i < G.aristas.length; i++) elegir(i + 1, va.concat(G.aristas[i]));
+  };
+  elegir(0, []);
+  for (const T1 of todos) {
+    for (const T2 of todos) {
+      const { arboles } = transformaciones(G, T1, T2);
+      assert.equal(arboles.length - 1, T1.filter((a) => !T2.includes(a)).length);
+      assert.deepEqual(arboles[arboles.length - 1].aristas.map((a) => a.nombre).sort(), T2.map((a) => a.nombre).sort());
+      for (const t of arboles) assert.ok(CC2.dominio.expansion.leerArbol(t.aristas.map((a) => a.nombre).join(' '), G).valido);
+    }
+  }
+});
+
+test('el árbol escrito acepta las aristas por sus vértices: «1-2»', () => {
+  const G = CC2.dominio.expansion.leerGrafo('1 2 2\n2 4 2\n2 5 3\n1 3 4\n3 4 5\n4 5 7\n3 2 7\n1 4 8').grafo;
+  const leer = (texto) => CC2.dominio.expansion.leerArbol(texto, G);
+  assert.deepEqual(leer('1-2 2-4 4-5 3-2').arbol.map((a) => a.nombre), ['a', 'b', 'f', 'g']);
+  assert.deepEqual(leer('2–1 b f g').arbol.map((a) => a.nombre), ['a', 'b', 'f', 'g'], 'en cualquier sentido, y mezclado con nombres');
+  assert.match(leer('1-2 2-5 1-5 3-4').mensaje, /«15» no es una arista/);
+});

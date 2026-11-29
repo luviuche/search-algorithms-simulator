@@ -1509,7 +1509,9 @@
         // **Un grafo se arma en su editor** (2026-11-26, CLAUDE.md 6.13): el
         // número de vértices y cada arista de cuál a cuál; el texto queda
         // como otra forma de escribirlo, y sigue siendo el campo.
-        if (parametro.grafo) {
+        if (parametro.arbolSobre) {
+          campos.appendChild(acotar(crearSelectorDeArbol(parametro, area, formulario), parametro));
+        } else if (parametro.grafo) {
           const campo = document.createElement('div');
           campo.className = 'escritura__campo escritura__campo--grafo';
           const editor = crearEditorGrafo({
@@ -1536,7 +1538,8 @@
           campos.appendChild(acotar(campo, parametro));
         }
         // Con una sola cosa que escribir, el botón la nombra.
-        const largos = (config.parametros || []).filter((otro) => otro.tipo === 'texto-largo');
+        // El árbol que se marca sobre el grafo no cuenta: es parte de definirlo.
+        const largos = (config.parametros || []).filter((otro) => otro.tipo === 'texto-largo' && !otro.arbolSobre);
         const deGrafo = largos.filter((otro) => otro.grafo);
         const texto = deGrafo.length === largos.length ? (deGrafo.length > 1 ? 'Definir los grafos' : 'Definir el grafo')
           : deGrafo.length ? 'Definir los datos' : 'Escribir datos';
@@ -1547,6 +1550,88 @@
         }
       }
       return { el, agregar };
+    }
+
+    // **Un árbol sobre el grafo que se está definiendo** (2026-11-29, el
+    // segundo árbol de la distancia): un botón por arista, que la pone o la
+    // quita, y debajo si ya es un árbol o qué le falta. El campo sigue siendo
+    // el área de texto, oculta, con los nombres separados por espacios.
+    function crearSelectorDeArbol(parametro, area, formulario) {
+      const { leer, revisar } = parametro.arbolSobre;
+      const campo = document.createElement('div');
+      campo.className = 'escritura__campo arbol-elegido';
+      const nombre = document.createElement('span');
+      nombre.textContent = parametro.etiqueta;
+      const botones = document.createElement('div');
+      botones.className = 'arbol-elegido__aristas';
+      botones.setAttribute('role', 'group');
+      botones.setAttribute('aria-label', parametro.etiqueta);
+      const estadoEl = document.createElement('span');
+      estadoEl.className = 'campo__ayuda arbol-elegido__estado';
+      area.hidden = true;
+      campo.append(nombre, botones, estadoEl, area);
+      let grafo = null;
+      const elegidas = () => area.value.split(/\s+/).filter(Boolean);
+      const escribir = (lista) => {
+        area.value = lista.join(' ');
+        area.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const refrescar = () => {
+        const texto = formulario.elements[parametro.arbolSobre.parametro];
+        const lectura = texto ? leer(texto.value) : { valido: false };
+        grafo = lectura.valido ? lectura.grafo : null;
+        botones.innerHTML = '';
+        if (!grafo) {
+          estadoEl.textContent = 'Primero defina el grafo: sus aristas aparecen aquí para marcar las de T₂.';
+          return;
+        }
+        // Lo que ya no está en el grafo se olvida.
+        const vigentes = elegidas().filter((n) => grafo.aristas.some((a) => a.nombre === n));
+        if (vigentes.length !== elegidas().length) area.value = vigentes.join(' ');
+        for (const arista of grafo.aristas) {
+          const boton = document.createElement('button');
+          boton.type = 'button';
+          boton.className = 'arbol-elegido__arista';
+          // Con vértices numerados, el nombre y sus extremos: «a · 1–2».
+          const extremos = `${arista.origen}–${arista.destino}`;
+          boton.textContent = arista.nombre === `${arista.origen}${arista.destino}` ? arista.nombre : `${arista.nombre} · ${extremos}`;
+          boton.setAttribute('aria-pressed', String(vigentes.includes(arista.nombre)));
+          boton.addEventListener('click', () => {
+            const ahora = elegidas();
+            escribir(ahora.includes(arista.nombre) ? ahora.filter((n) => n !== arista.nombre)
+              : grafo.aristas.map((a) => a.nombre).filter((n) => n === arista.nombre || ahora.includes(n)));
+            refrescar();
+          });
+          botones.appendChild(boton);
+        }
+        const n = grafo.vertices.length;
+        if (!vigentes.length) {
+          estadoEl.textContent = `Marque sus n − 1 = ${n - 1} aristas.`;
+          return;
+        }
+        // El ciclo se dice apenas se cierra, sin esperar a tener n − 1.
+        const grupo = new Map(grafo.vertices.map((v) => [v, v]));
+        const raiz = (v) => (grupo.get(v) === v ? v : raiz(grupo.get(v)));
+        const cierra = grafo.aristas.filter((a) => vigentes.includes(a.nombre)).find((a) => {
+          const [x, y] = [raiz(a.origen), raiz(a.destino)];
+          if (x === y) return true;
+          grupo.set(x, y);
+          return false;
+        });
+        const revision = revisar(vigentes.join(' '), grafo);
+        estadoEl.classList.toggle('arbol-elegido__estado--listo', revision.valido);
+        estadoEl.textContent = revision.valido
+          ? `T₂ = {${vigentes.join(', ')}}: es un árbol de expansión.`
+          : cierra ? `${cierra.nombre} cierra un ciclo con las que ya están: quite una.`
+            : vigentes.length < n - 1 ? `Van ${vigentes.length} de ${n - 1}.`
+              : `T₂: ${revision.mensaje}`;
+      };
+      formulario.addEventListener('input', (evento) => { if (evento.target !== area) refrescar(); });
+      formulario.addEventListener('change', (evento) => { if (evento.target !== area) refrescar(); });
+      // Al abrir el panel o volver a un archivo, se lee lo que haya.
+      queueMicrotask(refrescar);
+      campo.refrescar = refrescar;
+      return campo;
     }
 
     // Los editores de grafo a la vista, en su tabla. El clic en el dibujo solo

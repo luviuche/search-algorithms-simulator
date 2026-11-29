@@ -1567,7 +1567,8 @@
       else if (config.operaciones && combinaciones.es(grafo.operacion)) libres.llenarCombinacion(dom.estructuraEl, grafo, null);
       else if (config.operaciones) dom.estructuraEl.appendChild(crearOperandos(grafo, null));
       else if (config.transformaciones) libres.llenarTransformacion(dom.estructuraEl, grafo, null);
-      else dom.estructuraEl.appendChild(crearGrafo(grafo, null));
+      // Lo que el formulario ya marca —el segundo árbol de la distancia—.
+      else dom.estructuraEl.appendChild(crearGrafo(grafo, grafo.marcasPrevia ? { marcas: grafo.marcasPrevia } : null));
       ajustarGrafo();
     }
 

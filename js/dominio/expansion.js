@@ -220,9 +220,16 @@
   // Un árbol escrito por el nombre de sus aristas, «a b e f»: tiene que tener
   // n − 1, sin ciclos (con n − 1 y sin ciclos, toca a todos los vértices).
   function leerArbol(texto, grafo) {
-    // «a-b» vale por «ab», que es como se nombra con vértices de letra.
+    // «a-b» vale por «ab», que es como se nombra con vértices de letra. Y
+    // con vértices numerados, «1-2» es la arista que une 1 con 2 (pedido del
+    // usuario, 2026-11-29): así se piensa el árbol en clase.
+    const porExtremos = (p) => {
+      const [u, v] = p.split(/[-–]/);
+      const a = v !== undefined && grafo.aristas.find((x) => (x.origen === u && x.destino === v) || (x.origen === v && x.destino === u));
+      return a ? a.nombre : null;
+    };
     const partes = String(texto || '').replace(/[{}]/g, ' ').split(/[\s,;]+/).filter(Boolean)
-      .map((p) => (grafo.aristas.some((a) => a.nombre === p) ? p : p.replace(/[-–]/g, '')));
+      .map((p) => (grafo.aristas.some((a) => a.nombre === p) ? p : porExtremos(p) || p.replace(/[-–]/g, '')));
     const arbol = [];
     for (const parte of partes) {
       const a = grafo.aristas.find((x) => x.nombre === parte);

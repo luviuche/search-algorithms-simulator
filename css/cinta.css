@@ -906,3 +906,42 @@ form .escritura__campo--grafo {
   stroke: var(--estado-evaluacion-borde);
   stroke-width: 3.5;
 }
+
+/* **El segundo árbol se marca arista por arista** (2026-11-29, distancia
+   entre árboles): un botón por arista del grafo, verde si está en T₂, como
+   el trazo del árbol en el dibujo. */
+form .escritura__campo.arbol-elegido {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.arbol-elegido__aristas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.arbol-elegido__arista {
+  padding: 4px 10px;
+  font: 500 14px var(--fuente-mono);
+  color: var(--tinta);
+  background: var(--superficie);
+  border: 1.5px solid var(--borde);
+  border-radius: var(--radio-control);
+  cursor: pointer;
+}
+
+.arbol-elegido__arista:hover {
+  border-color: var(--modulo);
+}
+
+.arbol-elegido__arista[aria-pressed="true"] {
+  background: var(--estado-encontrada-relleno);
+  border-color: var(--estado-encontrada-borde);
+  font-weight: 700;
+}
+
+.arbol-elegido__estado--listo {
+  color: var(--estado-encontrada-borde);
+  font-weight: 600;
+}

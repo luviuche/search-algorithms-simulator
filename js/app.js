@@ -2396,7 +2396,7 @@
       const NOMBRES_HALLAR = {
         [HALLAR.ARBOL]: 'árbol', [HALLAR.CENTRO]: 'centro', [HALLAR.CIRCUITOS]: 'circuitos',
         [HALLAR.FUNDAMENTALES]: 'circuitos fundamentales', [HALLAR.CORTES]: 'conjuntos de corte',
-        [HALLAR.CORTES_FUNDAMENTALES]: 'cortes fundamentales'
+        [HALLAR.CORTES_FUNDAMENTALES]: 'cortes fundamentales', [HALLAR.DISTANCIA]: 'distancia entre dos árboles'
       };
       const sinArbol = [HALLAR.CIRCUITOS, HALLAR.CORTES];
       const conArbol = Object.values(HALLAR).filter((h) => !sinArbol.includes(h));
@@ -2444,9 +2444,10 @@
           ? `${grafoDe(estructura).vertices.length} vértices · ${NOMBRES_HALLAR[hallarDe(estructura)]}`
           : `${grafoDe(estructura).vertices.length} vértices · ${nombreObjetivo(estructura)} · ${nombreDe(estructura.parametros.metodo)} · ${NOMBRES_HALLAR[hallarDe(estructura)]}`),
         alCrear: ({ estructura }) => {
-          const { metodo, inicio, arbol } = estructura.parametros;
+          const { metodo, inicio, arbol, otro } = estructura.parametros;
           return algoritmos.expansion.recorrer(grafoDe(estructura), {
             metodo, inicio, objetivo: objetivoDe(estructura), arbol: String(arbol || '').split(/\s+/).filter(Boolean),
+            otro: String(otro || '').split(/\s+/).filter(Boolean),
             hallar: hallarDe(estructura)
           });
         },
@@ -2457,6 +2458,14 @@
         vistaPrevia: (datos) => {
           const lectura = leer(datos.get('aristas'));
           if (lectura.valido && esDirigido(datos.get('tipo'), datos.get('hallar'))) lectura.grafo.tipo = dominio.grafo.TIPOS.DIRIGIDO;
+          // Con la distancia, T₂ se ve marcado mientras se elige.
+          if (lectura.valido && datos.get('hallar') === HALLAR.DISTANCIA) {
+            const elegidas = String(datos.get('otro') || '').split(/\s+/).filter(Boolean);
+            lectura.grafo.marcasPrevia = {
+              estados: {},
+              marcadas: Object.fromEntries(lectura.grafo.aristas.filter((a) => elegidas.includes(a.nombre)).map((a) => [a.nombre, 'emparejada']))
+            };
+          }
           return lectura.valido ? lectura.grafo : null;
         },
         parametros: [
@@ -2470,7 +2479,9 @@
               { valor: HALLAR.CIRCUITOS, etiqueta: 'Matriz de circuitos', corta: 'Circuitos', cifra: 'C', ayuda: 'Todos los circuitos del grafo, cada uno señalado y con su fila.' },
               { valor: HALLAR.FUNDAMENTALES, etiqueta: 'Matriz de circuitos fundamentales', corta: 'Circuitos fund.', cifra: 'Cf', ayuda: 'Uno por cuerda: la cuerda y el camino del árbol entre sus extremos.' },
               { valor: HALLAR.CORTES, etiqueta: 'Matriz de conjuntos de corte', corta: 'Conjuntos de corte', cifra: 'Cc', ayuda: 'Todos los conjuntos mínimos de aristas que parten el grafo en dos.' },
-              { valor: HALLAR.CORTES_FUNDAMENTALES, etiqueta: 'Matriz de cortes fundamentales', corta: 'Cortes fund.', cifra: 'Ccf', ayuda: 'Uno por rama: la rama y las cuerdas que cruzan entre las dos partes del árbol.' }
+              { valor: HALLAR.CORTES_FUNDAMENTALES, etiqueta: 'Matriz de cortes fundamentales', corta: 'Cortes fund.', cifra: 'Ccf', ayuda: 'Uno por rama: la rama y las cuerdas que cruzan entre las dos partes del árbol.' },
+              // Pedida por el docente sin material (2026-11-29): como Deo.
+              { valor: HALLAR.DISTANCIA, etiqueta: 'Distancia entre dos árboles', corta: 'Distancia', cifra: 'd', ayuda: 'Del árbol del método a otro que se escribe, T₂: en qué aristas difieren, y los cambios de una arista que llevan de uno al otro.' }
             ],
             ayuda: 'Cada opción es un ejercicio: el árbol, su centro, o los circuitos y cortes con sus matrices.',
             // Vacío en los archivos guardados antes: el árbol.
@@ -2553,7 +2564,7 @@
             nombre: 'inicio',
             etiqueta: 'Vértice inicial',
             corta: 'Inicial',
-            grupo: 'Inicio',
+            grupo: 'Datos',
             soloCon: { parametro: 'metodo', valor: METODOS.PRIM, salvo: { parametro: 'hallar', valor: sinArbol } },
             marcador: '1',
             ayuda: 'Desde dónde crece el árbol. Vacío, el primero.',
@@ -2572,7 +2583,7 @@
             nombre: 'arbol',
             etiqueta: 'Ramas del árbol',
             corta: 'Ramas',
-            grupo: 'Ramas',
+            grupo: 'Datos',
             soloCon: { parametro: 'metodo', valor: METODOS.DADO, salvo: { parametro: 'hallar', valor: sinArbol } },
             marcador: 'a b',
             ayuda: 'Los nombres de sus n − 1 aristas, sin ciclos.',
@@ -2583,6 +2594,27 @@
               return revision.valido
                 ? { valido: true, valor: revision.arbol.map((a) => a.nombre).join(' ') }
                 : { valido: false, mensaje: `El árbol escrito ${revision.mensaje}` };
+            }
+          },
+          // **El otro árbol, para la distancia** (2026-11-29): T₁ lo da el
+          // método, y T₂ se marca en el panel «Definir el grafo», arista por
+          // arista sobre el mismo grafo (pedido del usuario: «otro árbol»), y
+          // se ve en el dibujo mientras se marca.
+          {
+            nombre: 'otro',
+            etiqueta: 'Segundo árbol (T₂)',
+            tipo: 'texto-largo',
+            arbolSobre: { parametro: 'aristas', leer: (texto) => leer(texto), revisar: (texto, grafo) => dominio.expansion.leerArbol(texto, grafo) },
+            soloCon: { parametro: 'hallar', valor: HALLAR.DISTANCIA },
+            ayuda: 'Marque sus n − 1 aristas, sin ciclos. Se compara con el árbol que da el método.',
+            validar: (entrada, { parametros }) => {
+              const lectura = leer(parametros.aristas);
+              if (!lectura.valido || parametros.hallar !== HALLAR.DISTANCIA) return { valido: true, valor: '' };
+              if (!String(entrada || '').trim()) return { valido: false, mensaje: 'Escriba las ramas del segundo árbol, T₂.' };
+              const revision = dominio.expansion.leerArbol(entrada, lectura.grafo);
+              return revision.valido
+                ? { valido: true, valor: revision.arbol.map((a) => a.nombre).join(' ') }
+                : { valido: false, mensaje: `El segundo árbol ${revision.mensaje}` };
             }
           }
         ],
@@ -2614,7 +2646,7 @@
             etiqueta: 'Aristas en el árbol',
             // Con las ramas, el mismo número tiene nombre: el rango.
             etiquetaSegun: ({ paso, estructura }) => (filas(paso) || sinArbol.includes(hallarDe(estructura))
-              ? { circuitos: 'Circuitos', fundamentales: 'Circuitos fund.', cortes: 'Cortes', 'cortes-fundamentales': 'Cortes fund.' }[hallarDe(estructura)] || 'Filas'
+              ? { circuitos: 'Circuitos', fundamentales: 'Circuitos fund.', cortes: 'Cortes', 'cortes-fundamentales': 'Cortes fund.', distancia: 'Árboles' }[hallarDe(estructura)] || 'Filas'
               : conCentro(paso) ? (paso.conceptos.esBicentro && paso.conceptos.mostrar.includes('centro') ? 'Bicentro' : 'Centro')
                 : paso && paso.rango !== undefined ? 'Rango' : 'Aristas en el árbol'),
             valor: ({ paso }) => (filas(paso) ? `${paso.filasLlenas} de ${paso.total}`
@@ -2624,12 +2656,15 @@
             id: 'peso',
             etiqueta: 'Peso del árbol',
             etiquetaSegun: ({ paso, estructura }) => (filas(paso) || sinArbol.includes(hallarDe(estructura))
-              ? ([HALLAR.CORTES, HALLAR.CORTES_FUNDAMENTALES].includes(hallarDe(estructura)) ? 'Rango' : 'Nulidad')
+              ? (hallarDe(estructura) === HALLAR.DISTANCIA ? 'Distancia'
+                : [HALLAR.CORTES, HALLAR.CORTES_FUNDAMENTALES].includes(hallarDe(estructura)) ? 'Rango' : 'Nulidad')
               : conCentro(paso) ? 'Mediana' : conCuerdas(paso) ? 'Nulidad' : 'Peso del árbol'),
             valor: ({ estructura, paso }) => {
               const grafo = grafoDe(estructura);
               // Los fundamentales son tantos como la nulidad (circuitos) o el
               // rango (cortes): el número que se lee al lado.
+              // La distancia: cuántos cambios, uno por fila después de T₁.
+              if (grafo && filas(paso) && hallarDe(estructura) === HALLAR.DISTANCIA) return String(paso.total - 1);
               if (grafo && (filas(paso) || sinArbol.includes(hallarDe(estructura)))) {
                 const cortes = [HALLAR.CORTES, HALLAR.CORTES_FUNDAMENTALES].includes(hallarDe(estructura));
                 return String(cortes ? grafo.vertices.length - 1 : grafo.aristas.length - grafo.vertices.length + 1);

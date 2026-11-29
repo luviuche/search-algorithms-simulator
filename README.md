@@ -65,6 +65,7 @@ The user interface is in **Spanish**, the language of the course.
 | Matchings: reach a maximum matching by inverting augmenting paths, chosen by the app or written by hand as in the professor's sheets, or check a given matching edge by edge | ✅ |
 | Convex hulls of a set of points: divide and conquer and QuickHull as in the professor's sheets, Graham and Jarvis, with perimeter, area, diameter and width | ✅ |
 | Minimum or maximum spanning tree with Kruskal (edges by weight, accepted or rejected for closing a cycle) or Prim (from a chosen vertex, the lightest edge leaving the tree, or the heaviest for the maximum), with the total weight and whether another tree weighs the same; then its branches and rank, chords and nullity, also for a tree written by hand | ✅ |
+| Distance between two spanning trees (after Deo): the edges in which they differ and the elementary tree transformations that turn one into the other, one row per tree in a 0/1 matrix | ✅ |
 | Circuits, fundamental circuits, cut sets and fundamental cut sets, each marked on the graph next to its row of the matrix, with every row reviewable once the run ends | ✅ |
 | All the matchings of a graph, each marked as maximal, maximum or perfect | ✅ |
 

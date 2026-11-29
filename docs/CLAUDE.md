@@ -1110,6 +1110,19 @@ Al terminar, los extremos en sentido antihorario desde el más a la izquierda, l
 
 ---
 
+#### Distancia entre dos árboles (2026-11-29)
+
+**Sin material: no se vio en clase, pero el docente pidió implementarla** (dicho por el usuario), siguiendo a Deo, el libro en que se apoya para circuitos y cortes. Es la séptima opción de «Qué hallar». T₁ es el árbol que da el método —Kruskal, Prim o el escrito— y **T₂ se marca en el panel «Definir el grafo»**, debajo del editor: un botón por arista del grafo («a · 1–2» con vértices numerados, «ab» con letras), que la pone o la quita, y T₂ se ve en verde en el dibujo mientras se marca (pedido del usuario, «otro árbol»). Debajo dice si ya es un árbol, cuántas van o qué arista cierra un ciclo, apenas lo cierra. Es el parámetro `otro` —`tipo: 'texto-largo'` con `arbolSobre`, que dibuja `crearSelectorDeArbol` en `tema-busqueda.js` sobre un área de texto oculta—, revisado con `leerArbol` al crear. La vista previa lo marca por `grafo.marcasPrevia`.
+
+- **d(T₁, T₂) es cuántas aristas tiene T₁ que no tiene T₂**, y es también cuántas **transformaciones elementales** llevan de uno al otro. En cada una entra una rama de T₂ que el árbol de ese momento no tiene, cierra su circuito fundamental, y sale la primera arista de ese circuito que no está en T₂; siempre hay una, porque si no T₂ tendría un ciclo (`transformaciones` en `algoritmos/expansion.js`).
+- **Como trabaja el docente**: una matriz de 0 y 1, **una fila por árbol** —T₁, T₁′, T₁″… T₂—, con las columnas **Entra** y **Sale** (`r.extras`) y sin estructura de adyacencia. Usa `pasosDeFilas`, como los circuitos, así que al terminar cada fila se revisa con un clic.
+- **En el grafo**, el primer paso compara los dos árboles: en verde lo que comparten, en azul punteado lo que sale y en naranja lo que entra. En cada fila, el árbol en verde, la que entra en naranja, la que sale como cuerda y el circuito con sus vértices marcados.
+- **El cierre** dice d con las aristas que cambian y el tope del grafo, **min(r, μ)**: dos árboles no pueden diferir en más ramas de las que tienen ni en más cuerdas.
+- La prueba recorre **todos los pares de árboles** del grafo del taller: cada fila es un árbol, cada paso cambia una arista, se llega a T₂ y los pasos son tantos como d. Con T₁ = {ab, bd, be, ac} y T₂ = {ab, bd, de, cb}, d = 2: entra de y sale be, entra cb y sale ac.
+- **«Inicial» y «Ramas» van en un solo grupo de la cinta, «Datos»**, apilados.
+- **Un árbol escrito acepta las aristas por sus vértices** (2026-11-29): con vértices numerados, «1-2» o «2–1» es la arista que une 1 con 2, y se puede mezclar con los nombres. Vale para «Ramas» y para T₂.
+- **Fuera por ahora**: el árbol central de Deo, el de menor distancia máxima a todos los demás. Pide enumerar todos los árboles del grafo, que con 10 vértices pueden ser millones.
+
 ### 5.23 Búsqueda externa por transformación de claves (2026-11-29)
 
 **Lo que dijo el docente** (preguntado por el usuario): la función hash no tiene que usarse por fuerza para el bloque y para dentro de él; depende de cuántos registros y bloques haya, y uno decide. Por eso el tema tiene **dos niveles**: el bloque lo da **H(k)**, una de las cinco funciones del tema interno con **B** direcciones, y **dentro del bloque** se elige **secuencial** (las claves en orden de llegada), **binaria** (el bloque se mantiene ordenado: al insertar, las mayores bajan un renglón) o **hash** (H′(k), la misma función con **r** direcciones, da el renglón; si está ocupado, el siguiente del bloque, dando la vuelta). Es un **tema aparte** de las otras dos externas (decisión del usuario): unirlos obligaba a rehacer las dos y a prohibir combinaciones —con el bloque por comparación el archivo va ordenado, y el hash de dentro no cabe—.
