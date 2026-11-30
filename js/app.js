@@ -3095,6 +3095,9 @@
   // (2026-11-28): las opciones de la galería de su cinta que dicen qué se
   // hace, así el menú y la pantalla de trabajo dicen siempre lo mismo. Los
   // temas sin esa galería lo dicen a mano.
+  // **Agrupadas donde son muchas** (pedido del usuario, 2026-11-30): con siete
+  // u ocho opciones la tarjeta mostraba dos y «+6 más». Ahí van a mano, a lo
+  // sumo tres, en palabras —sin símbolos ni abreviaturas— y en un renglón.
   const QUE_HACE = {
     secuencial: ['Insertar', 'Buscar', 'Eliminar', 'Llenado automático'],
     binaria: ['Insertar', 'Buscar', 'Eliminar', 'Llenado automático'],
@@ -3104,18 +3107,18 @@
     huffman: ['Árbol de una palabra', 'Tabla de códigos'],
     'secuencial-externa': ['Insertar', 'Buscar', 'Eliminar'],
     'binaria-externa': ['Insertar', 'Buscar', 'Eliminar'],
-    'hash-externa': ['funcion', 'dentro'],
-    cubetas: ['Insertar', 'Buscar', 'Eliminar', 'Expansión', 'Reducción'],
+    'hash-externa': ['Cinco funciones hash', 'Tres búsquedas en el bloque'],
+    cubetas: ['Insertar, buscar, eliminar', 'Expansión', 'Reducción'],
     hash: ['funcion'],
-    indices: ['tipo', 'niveles'],
+    indices: ['Primario', 'Secundario', 'Multinivel'],
     floyd: ['algoritmo'],
     representacion: ['representacion'],
     coloreado: ['modo'],
-    operaciones: ['operacion'],
-    transformaciones: ['operacion'],
-    conjuntos: ['modo'],
-    pareamientos: ['modo'],
-    expansion: ['hallar']
+    operaciones: ['Unión e intersección', 'Diferencia y sumas', 'Productos y composición'],
+    transformaciones: ['Insertar y borrar', 'Fusionar y contraer', 'Complemento'],
+    conjuntos: ['Comprobar S′', 'Independientes', 'Dominantes'],
+    pareamientos: ['Pareamientos', 'Comprobar M', 'Envolvente'],
+    expansion: ['Prim y Kruskal', 'Circuitos y cortes', 'Centro y distancia']
   };
   function queHace(nodo) {
     const tema = TEMAS[nodo.tema];

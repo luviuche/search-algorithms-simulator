@@ -155,6 +155,14 @@
   --alto-bloques: 390px;
 }
 
+/* **De a tres por fila, más anchos** (pedido del usuario, 2026-11-30): con
+   1140 px cada bloque quedaba en 343 y sus tres etiquetas no cabían en un
+   renglón. */
+.menu__bloques--3,
+.menu__bloques--5 {
+  width: min(100%, 1240px);
+}
+
 .menu__bloques--4 {
   grid-template-rows: repeat(2, minmax(0, 1fr));
   --alto-bloques: 480px;
@@ -423,8 +431,6 @@
 .miniatura .forma.eval { fill: var(--estado-evaluacion-relleno); stroke: var(--estado-evaluacion-borde); stroke-width: 3; }
 .miniatura .linea.eval { stroke: var(--estado-evaluacion-borde); stroke-width: 3.5; }
 .miniatura .forma.hall { fill: var(--estado-encontrada-relleno); stroke: var(--estado-encontrada-borde); stroke-width: 3; }
-/* La hallada dentro de un bloque: un recuadro por dentro, de borde fino, que no parte el contorno del bloque. */
-.miniatura .forma.hall.interior { stroke-width: 2; }
 .miniatura--recorriendo .interior.espera, .miniatura--recorriendo .interior.actual { fill: none; stroke: none; }
 .miniatura .linea.hall { stroke: var(--estado-encontrada-borde); stroke-width: 4.5; }
 .miniatura text.hall { fill: var(--estado-encontrada-borde); }

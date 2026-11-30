@@ -44,11 +44,13 @@
   };
   const abajo = (x, y1, y2, c = '', k) => P(`M${x},${y1}V${y2}M${x - 6},${y2 - 8}L${x},${y2}L${x + 6},${y2 - 8}`, c, k);
 
-  // **La hallada dentro de un bloque, por dentro** (2026-11-29, visto por el
-  // usuario): con su propio borde, el verde partía el contorno naranja del
-  // bloque. Se marca con un recuadro verde dentro de su casilla, encima del
-  // bloque y sin tocar su borde; mientras el recorrido no llega, no se ve.
-  const hallada = (x, y, w, h, k) => `<g class="celda"><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" class="forma hall interior"${paso(k)}/></g>`;
+  // **La hallada dentro de un bloque es la casilla entera, en verde**
+  // (2026-11-30, pedido del usuario): como en la miniatura de búsquedas
+  // internas, con su relleno y su borde verdes, y encima de las casillas
+  // naranjas del bloque, así que en ese tramo el verde ocupa el lugar del
+  // borde naranja. Antes era un recuadro por dentro, y el cuadro no se veía
+  // verde del todo. Mientras el recorrido no llega, no se ve.
+  const hallada = (x, y, w, h, k) => `<g class="celda"><rect x="${x}" y="${y}" width="${w}" height="${h}" class="forma hall interior"${paso(k)}/></g>`;
 
   // Las casillas van pegadas, como en la pantalla de trabajo (2026-11-25).
   const centro = (i, cuantas, w) => 160 - (cuantas * w) / 2 + i * w + w / 2;

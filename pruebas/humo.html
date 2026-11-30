@@ -3079,7 +3079,8 @@
       const arriba = entre.querySelector('.bloque-menu__texto').getBoundingClientRect().bottom <= entre.querySelector('.bloque-menu__dibujo').getBoundingClientRect().top + 1;
       const fichas = [...entre.querySelectorAll('.ficha--accion')];
       const unRenglon = fichas.every((f) => f.offsetTop === fichas[0].offsetTop);
-      afirmar(arriba && fichas.length > 1 && unRenglon && /^\+\d+ más$/.test(fichas[fichas.length - 1].textContent) && fichas[0].textContent === 'Unión',
+      // Agrupadas, y sin «+N más» (pedido del usuario, 2026-11-30).
+      afirmar(arriba && fichas.length === 3 && unRenglon && !fichas.some((f) => /más$/.test(f.textContent)) && fichas[0].textContent === 'Unión e intersección',
         `el nombre arriba, y lo que se hace en un renglón (${fichas.map((f) => f.textContent).join(', ')})`);
       document.querySelector('.migas__nivel').click();
       afirmar(paginas === 9 && temas.length === 20 && new Set(temas).size === 20, `nueve páginas y los veinte temas (${paginas} y ${temas.length})`);
