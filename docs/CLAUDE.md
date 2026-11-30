@@ -1814,6 +1814,14 @@ El documento incluye: encabezado con datos de la asignatura, configuración de l
 
 **En el PDF la estructura se dibuja completa, sin elisión**, repartida en varias filas si hace falta. La elisión es un recurso de pantalla, no de documento.
 
+**Construido el 2026-11-30**: «Exportar PDF» en la hoja Archivo, encendido con «Guardar» (`exportarPdf` en la pantalla, `css/impresion.css`). **Va el estado actual**, el paso que se ve —el usuario lo eligió frente a «un dibujo por paso», que daba muchas páginas y más riesgo para la entrega—: la bitácora entera ya narra el resto. De arriba abajo: asignatura, tema, la fecha y los **datos de entrada** (`datosDeEntrada`, ver abajo); el mensaje del paso; el dibujo; las métricas; la bitácora completa, aunque en pantalla estuviera oculta. La cinta, el panel de escribir y los botones no van. Los colores se imprimen (`print-color-adjust: exact`): son el estado de cada casilla. Antes de imprimir se marca «Ver estructura completa» y la fila larga sigue en el renglón de abajo; al cerrar el diálogo (`afterprint`) todo vuelve a como estaba. **Índices no se imprime completo**: son cientos de miles de registros —el PDF pesaba 7 MB y salía en blanco— y los tramos son lo que el tema enseña. El título de la página pasa a «<tema> — <fecha>», que es el nombre que propone el diálogo.
+
+**Los datos de entrada, todos** (visto por el usuario el mismo día: en Huffman faltaba la palabra y en índices salía solo r, porque iba el resumen corto de «Recientes»). Salen de lo que la estructura guarda al crearse —lo mismo que va al .cc2—, así que ningún tema los escribe a mano: el n con que se creó (en cubetas, «2 (ahora 8)»), l, el tratamiento, cada parámetro que aplica con su nombre completo y la opción elegida —como se digita, con `comoTexto`: «82» y no 0.82—, los textos escritos —aristas, puntos, S′, M, caminos— renglón por renglón, las claves o la palabra, y la operación que se ve si es sobre una clave («Búsqueda: clave objetivo 3020», de `estado.ultimaOperacion`).
+
+**El dibujo va en la primera hoja, con los datos.** Con el encabezado más alto, en índices el dibujo saltaba a la segunda y la primera quedaba sola. Antes de imprimir se mide el encabezado —fuera de la vista y al ancho de la hoja: por eso sus estilos están fuera de `@media print`— y el **contorno de lo dibujado** —sus piezas, no su caja, que en pantalla se estira—, y `--zoom-impresion` lo achica lo justo o lo agranda hasta una vez y media si sobra sitio. La hoja es A4 apaisada con 12 mm de margen, 1.040 × 700 px. Una fila de casillas no se escala: sigue en el renglón de abajo.
+
+Para verlo sin diálogo: `pruebas/captura.html` anula `window.print` y con `&exportar=1` pulsa el botón al terminar la preparación; el documento lo saca Edge con `--print-to-pdf`.
+
 ---
 
 ## 12. Alcance

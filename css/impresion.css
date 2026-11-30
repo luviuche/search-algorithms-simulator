@@ -1,0 +1,216 @@
+/* ── Exportar a PDF (CLAUDE.md 11) ──────────────────────────────────────────
+   La impresión del navegador, sin librerías: «Exportar PDF» (`exportarPdf`)
+   pone el encabezado del documento y la estructura completa, y aquí la
+   pantalla de trabajo se vuelve una hoja. De arriba abajo: la asignatura, el
+   tema, la configuración y la fecha; el dibujo del paso que se veía, con su
+   mensaje; las métricas; y la bitácora entera. La cinta, el panel de escribir
+   y los botones no van: en papel no se pulsan. */
+
+.impresion-encabezado {
+  display: none;
+}
+
+/* El encabezado del documento: oculto en pantalla y con sus medidas fuera
+   de la impresión, para poder medirlo antes de imprimir. */
+.impresion-encabezado {
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--cabecera);
+  color: var(--tinta);
+}
+
+.impresion-encabezado p,
+.impresion-encabezado h1 {
+  margin: 0;
+}
+
+.impresion-encabezado__asignatura,
+.impresion-encabezado__fecha {
+  font: 400 11px/1.4 var(--fuente-texto);
+  color: var(--tinta-suave);
+}
+
+.impresion-encabezado__titulo {
+  font: 600 22px/1.2 var(--fuente-condensada);
+}
+
+/* Los datos de entrada: nombre y valor, en dos columnas; un texto escrito
+   —las aristas, los puntos— va a todo el ancho, renglón por renglón y en
+   columnas, como se escribió. */
+.impresion-datos {
+  margin-top: 8px;
+}
+
+.impresion-datos__titulo {
+  margin: 0 0 4px;
+  font: 600 13px/1.3 var(--fuente-texto);
+}
+
+.impresion-datos dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 24px;
+  margin: 0;
+}
+
+.impresion-datos__fila {
+  display: flex;
+  gap: 8px;
+  font: 400 12px/1.4 var(--fuente-texto);
+  break-inside: avoid;
+}
+
+.impresion-datos__fila dt {
+  color: var(--tinta-suave);
+}
+
+.impresion-datos__fila dt::after {
+  content: ':';
+}
+
+.impresion-datos__fila dd {
+  margin: 0;
+  font-family: var(--fuente-mono);
+  overflow-wrap: anywhere;
+}
+
+.impresion-datos__fila--larga {
+  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.impresion-datos__fila--larga dd {
+  white-space: pre-line;
+  columns: 6 9ch;
+  column-gap: 18px;
+}
+
+/* Para medirlo antes de imprimir (`exportarPdf`): fuera de la vista y al
+   ancho de la hoja. */
+.impresion-encabezado.impresion-encabezado--medir {
+  display: block;
+  position: absolute;
+  left: -20000px;
+  top: 0;
+  width: 1040px;
+  visibility: hidden;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+
+  /* Los colores del dibujo son lo que dice el estado de cada casilla: sin
+     esto el navegador los quita para ahorrar tinta. */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .pantalla-tema {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+
+  .pantalla-tema__encabezado,
+  .cinta,
+  .pista,
+  .escritura,
+  .lienzo__control,
+  .boton-icono,
+  .alerta__cerrar,
+  .tira-recientes {
+    display: none !important;
+  }
+
+  .impresion-encabezado {
+    order: 0;
+    display: block;
+  }
+
+  /* El dibujo, entero: sin recorte ni desvanecido en los bordes. */
+  .pantalla-tema__lienzo {
+    order: 1;
+    zoom: var(--zoom-impresion, 1);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 !important;
+    padding: 12px;
+    overflow: visible;
+    break-inside: avoid;
+  }
+
+  /* El mensaje del paso, encima de su dibujo. */
+  .pantalla-tema__alertas {
+    order: -1;
+    position: static;
+    max-width: none;
+  }
+
+  .lienzo__escenario,
+  .lienzo__escenario * {
+    overflow: visible !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  /* Una fila larga sigue en el renglón de abajo en vez de salirse de la hoja. */
+  .estructura-horizontal {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  /* Las métricas, en tinta y no sobre la barra de color. */
+  .pantalla-tema__estado {
+    order: 2;
+    padding: 8px 12px;
+    border: 1.5px solid var(--borde);
+    border-radius: var(--radio-panel);
+    background: #fff;
+    color: var(--tinta);
+    break-inside: avoid;
+  }
+
+  .pantalla-tema__metricas {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .pantalla-tema__metricas .metrica__etiqueta {
+    color: var(--tinta);
+  }
+
+  /* La bitácora entera, aunque en pantalla estuviera oculta. */
+  .pantalla-tema__panel-lateral {
+    order: 3;
+    display: block !important;
+    padding: 0;
+  }
+
+  .panel--bitacora,
+  .bitacora {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  .bitacora__fila {
+    break-inside: avoid;
+  }
+}

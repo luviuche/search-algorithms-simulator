@@ -957,6 +957,9 @@
     // Reproduce cualquier operación con traza —buscar o insertar—, que es lo
     // único que las diferencia desde aquí: el reproductor solo recorre pasos.
     function reproducirOperacion(pasosDelAlgoritmo, mensajeInicial) {
+      // La que se ve, para los datos de entrada del PDF: «Búsqueda: clave
+      // objetivo 3020».
+      estado.ultimaOperacion = mensajeInicial;
       const ultimo = pasosDelAlgoritmo[pasosDelAlgoritmo.length - 1];
       const pasos = ultimo ? pasosDelAlgoritmo.concat(pasoFinal(ultimo)) : pasosDelAlgoritmo;
       estado.pasos = pasos;
@@ -1688,6 +1691,7 @@
     // que el formulario llama con lo que el estudiante digitó y el botón de
     // reiniciar con lo que la estructura ya tenía.
     function establecerEstructura({ n, n0 = n, l, tratamiento, parametros, advertencia }) {
+      estado.ultimaOperacion = null;
       const resultado = dominio.estructura.crearEstructura({
         n,
         l,
@@ -1888,6 +1892,158 @@
     // Una estructura nueva —creada o abierta de un archivo— entra a la lista.
     function registrarReciente() {
       estado.recienteId = persistencia.recientes.registrar(datosDeLaReciente());
+    }
+
+    // **Exportar a PDF** (CLAUDE.md 11; 2026-11-30, el usuario eligió «el
+    // estado actual»): la impresión del navegador con `css/impresion.css`, sin
+    // librerías; en el diálogo se elige «Guardar como PDF». Va lo que se ve
+    // —el paso actual, con su mensaje—, con la estructura completa, sin tramos
+    // resumidos, y debajo las métricas y la bitácora entera; arriba, la
+    // asignatura, el tema, la configuración y la fecha. Al cerrar el diálogo
+    // la pantalla vuelve a como estaba.
+    // **Los datos de entrada, todos** (2026-11-30, visto por el usuario: en
+    // Huffman faltaba la palabra y en índices salía solo r). Salen de lo que
+    // la estructura guarda al crearse —lo mismo que va al archivo .cc2—, así
+    // que ningún tema los escribe a mano: el tamaño, el tratamiento, cada
+    // parámetro que aplica con su nombre completo y la opción elegida, los
+    // textos escritos —aristas, puntos, S′— como se escribieron, y las claves
+    // o la palabra.
+    function datosDeEntrada() {
+      const estructura = estructuraAGuardar();
+      const parametros = estructura.parametros || {};
+      const filas = [];
+      const poner = (etiqueta, valor, largo = false) => {
+        if (valor === undefined || valor === null || String(valor).trim() === '') return;
+        filas.push({ etiqueta, valor: String(valor), largo });
+      };
+      if (!config.sinTamano && !config.sinConfiguracion) {
+        // El n con que se creó: en cubetas cambia al expandir y reducir, y
+        // entonces se dice también el de ahora.
+        const n0 = parametros.n0 !== undefined ? parametros.n0 : estructura.n;
+        poner(config.etiquetaTamano || 'Tamaño de la estructura (n)', n0 === estructura.n ? n0 : `${n0} (ahora ${estructura.n})`);
+        if (!config.sinLongitud) poner('Longitud de clave (l)', estructura.l);
+      }
+      if (estructura.tratamiento) poner('Tratamiento de colisiones', etiquetaTratamiento(estructura.tratamiento));
+      for (const parametro of config.parametros || []) {
+        if (parametro.soloConTratamiento && parametro.soloConTratamiento !== estructura.tratamiento) continue;
+        if (!aplica(parametro, parametros)) continue;
+        const valor = parametros[parametro.nombre];
+        // Como se digita y no como se guarda: la densidad, «82» y no 0.82.
+        if (parametro.comoTexto && valor !== undefined) {
+          poner(parametro.etiqueta, parametro.comoTexto(valor));
+        } else if (parametro.opciones) {
+          const opcion = parametro.opciones.find((o) => String(o.valor) === String(valor));
+          poner(parametro.etiqueta, opcion ? opcion.etiqueta : valor);
+        } else if (typeof valor === 'boolean') {
+          poner(parametro.etiqueta, valor ? 'sí' : 'no');
+        } else if (typeof valor === 'string' || typeof valor === 'number') {
+          poner(parametro.etiqueta, valor, parametro.tipo === 'texto-largo' || /\n/.test(String(valor)));
+        }
+      }
+      const claves = (estructura.ordenLlegada || []).filter((clave) => clave !== undefined && clave !== null);
+      if (!config.sinClaves && claves.length) {
+        if (config.soloPalabra) poner('Palabra', claves.join(''));
+        else poner(config.claveEsLetra ? 'Letras, en orden de llegada' : 'Claves, en orden de llegada', claves.join(', '));
+      }
+      // Y la operación que se ve, si es sobre una clave.
+      if (!config.sinClaves && !config.soloPalabra && estado.pasos && estado.ultimaOperacion) {
+        poner('Operación', estado.ultimaOperacion.replace(/ iniciad[ao]:/, ':').replace(/\.$/, ''));
+      }
+      return filas;
+    }
+
+    function exportarPdf() {
+      if (!estado.estructura) return;
+      const ahora = new Date();
+      const renglon = (clase, texto, etiqueta = 'p') => {
+        const el = document.createElement(etiqueta);
+        el.className = clase;
+        el.textContent = texto;
+        return el;
+      };
+      const encabezado = document.createElement('header');
+      encabezado.className = 'impresion-encabezado';
+      encabezado.append(
+        renglon('impresion-encabezado__asignatura', 'Ciencias de la Computación II · Simulador de búsquedas y grafos'),
+        renglon('impresion-encabezado__titulo', config.titulo, 'h1'),
+        renglon('impresion-encabezado__fecha', ahora.toLocaleString('es', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))
+      );
+      const filas = datosDeEntrada();
+      if (filas.length) {
+        const datos = document.createElement('section');
+        datos.className = 'impresion-datos';
+        datos.appendChild(renglon('impresion-datos__titulo', 'Datos de entrada', 'h2'));
+        const lista = document.createElement('dl');
+        for (const { etiqueta, valor, largo } of filas) {
+          const fila = document.createElement('div');
+          fila.className = 'impresion-datos__fila' + (largo ? ' impresion-datos__fila--larga' : '');
+          fila.append(renglon('', etiqueta, 'dt'), renglon('', valor, 'dd'));
+          lista.appendChild(fila);
+        }
+        datos.appendChild(lista);
+        encabezado.appendChild(datos);
+      }
+      pantalla.prepend(encabezado);
+
+      // Sin tramos resumidos: la elisión es de la pantalla, no del documento.
+      // Salvo en índices, donde el archivo tiene cientos de miles de registros
+      // y los tramos son justo lo que se enseña: completa no cabría en papel.
+      const resumida = !esIndices() && dom.controlElision && !dom.controlElision.disabled && !dom.controlElision.checked;
+      const ponerCompleta = (si) => {
+        dom.controlElision.checked = si;
+        dom.controlElision.dispatchEvent(new Event('change'));
+      };
+      if (resumida) ponerCompleta(true);
+
+      // **El dibujo va en la primera hoja, con los datos**: si los dos juntos no
+      // caben, el dibujo se achica lo justo (`--zoom-impresion`). Sin esto, en
+      // índices la primera hoja salía solo con el encabezado. La hoja es A4
+      // apaisada con 12 mm de margen: 1.040 × 700 px. El encabezado se mide
+      // fuera de la vista, al ancho de la hoja; el dibujo, por lo que ocupa lo
+      // de dentro del escenario. Una fila de casillas no se achica: en papel
+      // sigue en el renglón de abajo.
+      encabezado.classList.add('impresion-encabezado--medir');
+      const altoEncabezado = encabezado.offsetHeight;
+      encabezado.classList.remove('impresion-encabezado--medir');
+      // Lo dibujado se mide por su contorno —lo que ocupan sus piezas—, no por
+      // su caja, que en pantalla se estira hasta llenar el lienzo. Un dibujo
+      // chico también crece, hasta una vez y media, si la hoja tiene sitio.
+      if (!dom.estructuraEl.classList.contains('estructura-horizontal')) {
+        const contorno = { arriba: Infinity, abajo: -Infinity, izquierda: Infinity, derecha: -Infinity };
+        for (const pieza of dom.escenario.querySelectorAll('*')) {
+          const caja = pieza.getBoundingClientRect();
+          if (!caja.width || !caja.height) continue;
+          contorno.arriba = Math.min(contorno.arriba, caja.top);
+          contorno.abajo = Math.max(contorno.abajo, caja.bottom);
+          contorno.izquierda = Math.min(contorno.izquierda, caja.left);
+          contorno.derecha = Math.max(contorno.derecha, caja.right);
+        }
+        if (contorno.abajo > contorno.arriba) {
+          const alto = contorno.abajo - contorno.arriba + (dom.alertas.offsetHeight || 0) + 60;
+          const ancho = contorno.derecha - contorno.izquierda + 60;
+          const zoom = Math.max(0.5, Math.min(1.5, (700 - altoEncabezado - 30) / alto, 1040 / ancho));
+          pantalla.style.setProperty('--zoom-impresion', zoom.toFixed(3));
+        }
+      }
+
+      // El nombre que propone el diálogo para el archivo.
+      const tituloAntes = document.title;
+      const dia = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+      document.title = `${config.titulo.replace(/[\\/:*?"<>|]/g, '')} — ${dia}`;
+      pantalla.classList.add('pantalla-tema--imprimiendo');
+
+      let restaurada = false;
+      const restaurar = () => {
+        if (restaurada) return;
+        restaurada = true;
+        pantalla.classList.remove('pantalla-tema--imprimiendo');
+        pantalla.style.removeProperty('--zoom-impresion');
+        encabezado.remove();
+        document.title = tituloAntes;
+        if (resumida) ponerCompleta(false);
+      };
+      window.addEventListener('afterprint', restaurar, { once: true });
+      window.print();
     }
 
     function guardarArchivo() {
@@ -2280,6 +2436,7 @@
       }
       if (dom.reiniciar) dom.reiniciar.disabled = !hayAlgo;
       if (dom.guardar) dom.guardar.disabled = !hayAlgo;
+      if (dom.exportar) dom.exportar.disabled = !hayAlgo;
     }
 
     function crearYRegistrar({ n, l, tratamiento, parametros, advertencia, alEntrar = false }) {
@@ -2711,6 +2868,10 @@
       dom.guardar.disabled = true;
       dom.guardar.addEventListener('click', guardarArchivo);
 
+      dom.exportar = cinta.crearBoton({ texto: 'Exportar PDF', icono: 'pdf', accion: 'exportar-pdf', ayuda: 'Lo que se ve, con la configuración, las métricas y la bitácora. En el diálogo, «Guardar como PDF».' });
+      dom.exportar.disabled = true;
+      dom.exportar.addEventListener('click', exportarPdf);
+
       // **«Vaciar» y no «reiniciar»** (pedido del usuario, 2026-09-11): lo que
       // hace es dejar la misma estructura sin claves —mismo n, misma l, mismos
       // parámetros—, y «reiniciar» sonaba a empezar de cero.
@@ -2723,7 +2884,7 @@
       dom.reiniciar.disabled = true;
       dom.reiniciar.addEventListener('click', pedirVaciar);
 
-      hoja.append(cinta.crearGrupo('Archivo', dom.abrir, dom.guardar, dom.reiniciar), dom.selectorDeArchivo);
+      hoja.append(cinta.crearGrupo('Archivo', dom.abrir, dom.guardar, dom.reiniciar), cinta.crearGrupo('Exportar', dom.exportar), dom.selectorDeArchivo);
       return hoja;
     }
 

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../css/menu.css">
   <link rel="stylesheet" href="../css/cinta.css">
   <link rel="stylesheet" href="../css/pantallas.css">
+  <link rel="stylesheet" href="../css/impresion.css">
 </head>
 <body>
   <!--
@@ -43,6 +44,11 @@
   -->
   <div id="app"></div>
 
+  <script>
+    // «Exportar PDF» llama a la impresión, que sin ventana se queda esperando un
+    // diálogo: aquí no hace nada, y el documento lo saca `--print-to-pdf`.
+    window.print = () => {};
+  </script>
   <script src="../js/manifiesto.js"></script>
   <script>
     // ?recientes=5 siembra estructuras recientes de ejemplo antes de que se
@@ -769,6 +775,12 @@
       if (vista === 'eliminar-secuencial') return prepararEliminacion('Búsqueda secuencial');
       prepararBusqueda(vista === 'binaria' ? 'Búsqueda binaria' : 'Búsqueda secuencial');
     }
+    // `&exportar=1` pulsa «Exportar PDF» con la preparación ya terminada
+    // (2026-11-30): el documento lo saca `--print-to-pdf`.
+    window.CC2.listo.then(() => {
+      if (parametros.get('exportar') !== '1') return;
+      setTimeout(() => document.querySelector('[data-accion="exportar-pdf"]').click(), 4000);
+    });
     // `&lateral=fin` baja el panel lateral hasta el final: así se fotografía
     // el desvanecido de arriba (2026-10-28).
     window.CC2.listo.then(() => {
